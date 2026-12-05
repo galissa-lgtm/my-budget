@@ -22,7 +22,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
-main{max-width:560px;margin:0 auto;padding:16px 14px 90px}
+main{max-width:560px;margin:0 auto;padding:28px 14px 90px}
 h1{font:700 26px Fraunces,Georgia,serif;margin:6px 0 14px}
 h2{font:600 19px Fraunces,Georgia,serif;margin:0 0 8px}
 nav{display:flex;gap:6px;margin-bottom:14px}
@@ -62,13 +62,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lock{overflow:auto;position:fixed;inset:0;background:var(--bg);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}.lock[hidden]{display:none}.lock .card{width:min(360px,100%);text-align:center;margin:0}
 .btn.set{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;background:var(--card);color:var(--ink);border:2px solid var(--mute);font-size:17px}
 :root{--boxes:#5b4b9a;--boxessoft:#e6e1f5}.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.swb{width:42px;height:42px;border-radius:50%;border:3px solid transparent;padding:0}.swb.sel{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--card)}
-.brandrow{display:flex;align-items:center;gap:10px;margin:6px 0 14px;min-width:0}.brandrow img{border-radius:11px;flex:none}.brand{font:italic 700 clamp(20px,6vw,26px) Lora,Georgia,serif;color:#7a1a38;white-space:nowrap}
+.brandrow{display:flex;align-items:center;gap:10px;margin:0;min-width:0}.brandrow img{border-radius:11px;flex:none}.brand{font:italic 700 clamp(20px,6vw,26px) Lora,Georgia,serif;color:#7a1a38;white-space:nowrap}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand{color:#f0a3bb}}:root[data-theme="dark"] .brand{color:#f0a3bb}
 </style>
 </head>
 <body>
 <main>
-<div class="row" style="align-items:center;flex-wrap:nowrap;gap:8px"><h1 class="brandrow"><img src="icon-192.png" alt="" width="42" height="42"><span class="brand">Family Wallet</span></h1><button class="btn" style="--c:#9b2347;flex:none;white-space:nowrap" data-a="drawer" aria-label="Settings">⚙ Settings</button></div>
+<div class="row" style="align-items:center;flex-wrap:nowrap;gap:8px;margin:6px 0 26px"><h1 class="brandrow"><img src="icon-192.png" alt="" width="42" height="42"><span class="brand">Family Wallet</span></h1><button class="btn" style="--c:#9b2347;flex:none;white-space:nowrap" data-a="drawer" aria-label="Settings">⚙ Settings</button></div>
 <nav id="nav"></nav>
 <div id="v"></div>
 <div class="ov" id="ov" data-a="close"></div><div class="lock" id="lock" hidden></div>
@@ -93,7 +93,7 @@ function load(){let s=null;try{const r=localStorage.getItem(KEY);if(r)s=JSON.par
  [s.food,s.kids].forEach(p=>{if(!p.cats.some(c=>c.id==="other"))p.cats.push({id:"other",name:"Other expenses (not planned)",plan:0})});
  const n=new Date(),mk=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0");s.month=mk;s.per=n.getDate()<=15?1:2;s.exp.forEach(e=>{if(!e.mo)e.mo=mk});
  if(!s.boxes)s.boxes=JSON.parse(JSON.stringify(DEF.boxes));
- if(!s.dropped)s.dropped={};
+ if(!s.dropped)s.dropped={};if(!s.notes)s.notes=[];
  return s}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
@@ -107,7 +107,7 @@ function sty(k){return `style="--c:var(${COL[k][0]});--soft:var(${COL[k][1]})"`}
 function potView(k){
  const p=S[k],wk=k==="food",d=wk?2:1,lim=p.limit/d,ex=S.exp.filter(e=>e.pot===k&&e.mo===S.month&&(!wk||e.per===S.per));
  const spent=ex.reduce((a,e)=>a+e.amt,0),left=lim-spent;
- let h=`<div class="card" ${sty(k)}><div class="row" style="align-items:center"><b>Budget month</b><input type="month" value="${S.month}" data-mo style="width:auto"></div>${wk?`<nav id="per" style="margin:10px 0 0">${[1,2].map(n=>`<button data-p="${n}" class="${S.per===n?"on":""}">${n===1?"Weeks 1–2 (1st–15th)":"Weeks 3–4 (16th–end)"}</button>`).join("")}</nav>`:""}</div>`;
+ let h=`<div class="card" ${sty(k)}><div class="row" style="align-items:center"><b>Budget month</b><span style="display:flex;gap:2px;align-items:center"><button class="x" style="font-size:30px;line-height:1" aria-label="Previous month" data-a="mprev">‹</button><input type="month" value="${S.month}" data-mo style="width:auto"><button class="x" style="font-size:30px;line-height:1" aria-label="Next month" data-a="mnext">›</button></span></div>${wk?`<nav id="per" style="margin:10px 0 0">${[1,2].map(n=>`<button data-p="${n}" class="${S.per===n?"on":""}">${n===1?"Weeks 1–2 (1st–15th)":"Weeks 3–4 (16th–end)"}</button>`).join("")}</nav>`:""}</div>`;
  h+=`<div class="card" ${sty(k)}><div class="mute">${wk?"Left to spend in these 2 weeks":"Left to spend this month"}</div>
  <div class="big ${left<0?"bad":""}">${m(left)}</div>
  <div class="bar ${left<0?"over":""}"><i style="width:${pct(spent,lim)}%"></i></div>
@@ -191,7 +191,7 @@ function wishView(){
 
 function render(){
  $("#nav").innerHTML=[["food","Food"],["kids","Kids"],["boxes","Boxes"],["wish","Wishes"]].map(([k,l])=>`<button data-t="${k}" class="${tab===k?"on":""}">${l}</button>`).join("");
- let h=tab==="wish"?wishView():tab==="boxes"?boxView():potView(tab);
+ let h=banner()+(tab==="wish"?wishView():tab==="boxes"?boxView():potView(tab));
  $("#v").innerHTML=h;drawer()}
 function monthLabel(k){const[y,mo]=k.split("-");return new Date(+y,+mo-1,1).toLocaleString(undefined,{month:"long",year:"numeric"})}
 function sumView(){
@@ -217,6 +217,11 @@ function colorsView(){const cc=Object.assign({},CDEF,S.colors),t=S.theme||"auto"
  let h=`<h2>Colors</h2><div class="mute">Page</div><nav style="margin:6px 0 14px">${["auto","light","dark"].map(x=>`<button data-a="mode" data-id="${x}" class="${t===x?"on":""}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</nav>`;
  SEC.forEach(([k,n])=>{h+=`<div class="card"><b>${n}</b><div class="sw">${Object.keys(PAL).map(c=>`<button class="swb ${cc[k]===c?"sel":""}" aria-label="${c}" data-a="color" data-k="${k}" data-id="${c}" style="background:${PAL[c][0]}"></button>`).join("")}</div></div>`});
  return h}
+function notesView(){let h=`<h2>Notes</h2><div class="mute">Things to remember or do. Tick them when done.</div><textarea id="nnote" rows="3" placeholder="Write a note…" style="margin-top:8px"></textarea><div class="f"><button class="btn" data-a="addnote">Add note</button></div>`;
+ if(!S.notes.length)h+=`<div class="empty">No notes yet.</div>`;
+ S.notes.slice().reverse().forEach(n=>h+=`<div class="cat"><div class="row"><label style="flex:1"><input type="checkbox" style="width:auto;margin-right:10px" ${n.done?"checked":""} data-a="tickn" data-id="${n.id}">${n.done?`<s class="mute">${esc(n.t)}</s>`:esc(n.t)}</label><button class="x" aria-label="Delete" data-a="deln" data-id="${n.id}">×</button></div><div class="mute">${esc(n.d)}</div></div>`);
+ return h}
+function banner(){if(!S.exp.length||Date.now()-(S.lastBackup||0)<14*864e5)return"";return `<div class="card" style="--c:#9b2347"><div class="row" style="align-items:center"><span>💾 Time to save a backup</span><button class="btn" data-a="pinbackup">Save</button></div></div>`}
 function drawer(){
  $("#ov").classList.toggle("open",!!dr);$("#dr").classList.toggle("open",!!dr);
  if(!dr)return;
@@ -224,9 +229,10 @@ function drawer(){
  <button class="btn set" data-d="menu">🛒 Menu &amp; shopping list</button>
  <button class="btn set" data-d="sum">📊 Monthly summary</button>
  <button class="btn set" data-d="colors">🎨 Colors</button>
- <button class="btn set" data-a="pinbtn">🔒 PIN lock</button>
- <button class="btn set" data-a="pinbackup">💾 Save or restore my data</button>`;return}
- if(dr==="sum"||dr==="colors"){$("#dr").innerHTML=`<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">‹ Settings</button><button class="x" aria-label="Close" data-a="close">×</button></div><div style="margin-top:10px">${dr==="sum"?sumView():colorsView()}</div>`;return}
+ <button class="btn set" data-d="notes">📝 Notes</button>
+ <button class="btn set" data-a="pinbtn">🔒 Password</button>
+ <button class="btn set" data-a="pinbackup">💾 Save my data</button>`;return}
+ if(dr==="sum"||dr==="colors"||dr==="notes"){$("#dr").innerHTML=`<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">‹ Settings</button><button class="x" aria-label="Close" data-a="close">×</button></div><div style="margin-top:10px">${dr==="sum"?sumView():dr==="colors"?colorsView():notesView()}</div>`;return}
  $("#dr").innerHTML=`<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">‹ Settings</button><button class="x" aria-label="Close" data-a="close">×</button></div><nav style="margin:10px 0"><button data-d="menu" class="${dr==="menu"?"on":""}">Menu</button><button data-d="shop" class="${dr==="shop"?"on":""}">Shopping list</button></nav>`+(dr==="menu"?menuView():shopView())}
 const NEW=(k,t)=>{const id=uid();S[k].cats.push({id,name:t,plan:0});return id};
 document.addEventListener("click",e=>{
@@ -236,6 +242,7 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("[data-a]");if(!b||b.type==="checkbox")return;
  const a=b.dataset.a,id=b.dataset.id;
  if(a.startsWith("pin")){pinAct(a);return}
+ if(a==="mprev"||a==="mnext"){const[y,mo]=S.month.split("-").map(Number),dd=new Date(y,mo-1+(a==="mnext"?1:-1),1);S.month=dd.getFullYear()+"-"+String(dd.getMonth()+1).padStart(2,"0");save();render();return}
  if(a==="drawer"){dr="home";drawer();return}
  if(a==="close"){dr=null;drawer();return}
  if(a==="mode"){S.theme=id;applyTheme();save();drawer();return}
@@ -258,6 +265,8 @@ document.addEventListener("click",e=>{
  else if(a==="addkid"){const n=$("#kname").value.trim();if(!n)return;S.boxes.push({id:uid(),name:n,total:0})}
  else if(a==="delkid"){S.boxes=S.boxes.filter(x=>x.id!==id)}
  else if(a==="delwish"){S.wishes=S.wishes.filter(x=>x.id!==id)}
+ else if(a==="addnote"){const t=$("#nnote").value.trim();if(!t)return;S.notes.push({id:uid(),t,done:false,d:new Date().toLocaleDateString()});save();drawer();return}
+ else if(a==="deln"){S.notes=S.notes.filter(x=>x.id!==id);save();drawer();return}
  else if(a==="addshop"){const n=$("#sitem").value.trim();if(!n)return;delete S.dropped[n.toLowerCase()];S.shop.push({id:uid(),name:n,price:"",cat:guess(n.toLowerCase()),done:false});save();drawer();return}
  else if(a==="delshop"){const x=S.shop.find(x=>x.id===id);if(x)S.dropped[x.name.toLowerCase()]=1;S.shop=S.shop.filter(x=>x.id!==id);save();drawer();return}
  else if(a==="sendshop"){const it=S.shop.filter(x=>parseFloat(x.price)>0);if(!it.length)return;
@@ -267,12 +276,15 @@ document.addEventListener("click",e=>{
  save();render()});
 document.addEventListener("change",e=>{
  const el=e.target,d=el.dataset;
+ if(el.id==="rf"){const f=el.files[0];if(f){const r=new FileReader();r.onload=()=>{lk.rs=String(r.result);lk.msg="File loaded. Tap Restore.";lockUI()};r.readAsText(f)}return}
+ if(el.id==="sq"){$("#sqo").style.display=el.value==="__own"?"block":"none";return}
  if(el.id==="ecat"){$("#ncat").style.display=el.value==="__new"?"block":"none";return}
  if(d.sm!==undefined){sm=el.value;drawer();return}
  if(d.mo!==undefined){if(el.value)S.month=el.value;save();render();return}
  if(d.sc!==undefined){const x=S.shop.find(x=>x.id===d.sc);if(x)x.cat=el.value;save();updTot();return}
  if(d.m!==undefined){S.menu[+d.m]=el.value;save();return}
  if(d.x!==undefined){S.extra[+d.x]=el.value;save();return}
+ if(d.a==="tickn"){const x=S.notes.find(x=>x.id===d.id);if(x)x.done=el.checked;save();drawer();return}
  if(d.a==="tickshop"){const x=S.shop.find(x=>x.id===d.id);if(x)x.done=el.checked;save();drawer();return}
  const f=d.f;if(!f)return;
  const p=f.split("|"),v=parseFloat(el.value)||0;
@@ -281,48 +293,73 @@ document.addEventListener("change",e=>{
 document.addEventListener("input",e=>{const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x)x.price=e.target.value;save();updTot()});
 applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
 render();
-const PK="my-budget-pin";let lk={mode:null,msg:""};
-const hash=async p=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("mb:"+p));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return"p:"+p}};
-const getPin=()=>{try{return localStorage.getItem(PK)}catch(e){return null}};
+const PK="my-budget-pin";let lk={mode:null,msg:""},hidAt=0;
+const hx=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""),enc=t=>new TextEncoder().encode(t);
+async function kdf(p,salt){try{const k=await crypto.subtle.importKey("raw",enc(p),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc(salt),iterations:150000},k,256))}catch(e){return"p:"+salt+p}}
+async function oldHash(p){try{return hx(await crypto.subtle.digest("SHA-256",enc("mb:"+p)))}catch(e){return"p:"+p}}
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return hx(a)};
+function getP(){try{const r=localStorage.getItem(PK);if(!r)return null;try{const o=JSON.parse(r);if(o&&typeof o==="object")return o}catch(e){}return{legacy:r}}catch(e){return null}}
+function setP(o){try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}}
+const normC=t=>t.toUpperCase().replace(/[^A-Z0-9]/g,"");
+const normA=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const QS=["What was the name of my first school?","In which town was my mother born?","What was my childhood nickname?","What was the name of my first teacher?"];
+function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint8Array(12);crypto.getRandomValues(a);const c=Array.from(a).map(x=>A[x%A.length]).join("");return c.slice(0,4)+"-"+c.slice(4,8)+"-"+c.slice(8)}
+async function checkPw(p){const P=getP();if(!P)return false;return P.legacy?(await oldHash(p))===P.legacy:(await kdf(p,P.s))===P.h}
+async function savePw(pw,q,ans){const s=rnd(16),rs=rnd(16);setP({s,h:await kdf(pw,s),rs,q,r:await kdf(normA(ans),rs),f:0,u:0})}
+const lockWait=P=>{const w=P&&P.u?Math.ceil((P.u-Date.now())/1000):0;return w>0?w:0};
+async function fail(){const P=getP()||{};P.f=(P.f||0)+1;let m="Wrong. Try again.";if(P.f>=3){const w=Math.min(900,30*Math.pow(2,P.f-3));P.u=Date.now()+w*1000;m="Wrong. Wait "+w+" seconds before trying again."}setP(P);return m}
 function lockUI(){const L=$("#lock");if(!lk.mode){L.hidden=true;L.innerHTML="";return}L.hidden=false;
- if(lk.mode==="backup"){L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left"><h2>Save my data</h2>
- <div class="mute">Tap Copy, then paste it into Notes or a WhatsApp chat with yourself.</div>
- <textarea id="bk" rows="5" readonly>${esc(JSON.stringify(S))}</textarea>
- <div class="f"><button class="btn" data-a="pincopy">Copy</button></div>
- <h2 style="margin-top:16px">Restore my data</h2>
- <textarea id="rs" rows="4" placeholder="Paste your saved data here"></textarea>
- <div class="bad">${lk.msg||""}</div>
- <div class="f"><button class="btn ghost" data-a="pinrestore">${lk.arm?"Tap again to replace my data":"Restore"}</button></div>
- <div class="f"><button class="btn ghost" data-a="pincancel">Close</button></div></div>`;return}
- const t={enter:"Enter your PIN",change:"Enter your current PIN",set:"Choose a new PIN (4 to 8 numbers)",again:"Type the PIN again"}[lk.mode];
- L.innerHTML=`<div class="card" style="--c:var(--food)"><h2>${t}</h2><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" style="text-align:center;font-size:24px;letter-spacing:6px"><div class="bad">${lk.msg||""}</div>
- <div class="f"><button class="btn" data-a="pinok">OK</button>${lk.mode==="enter"?"":`<button class="btn ghost" data-a="pincancel">Cancel</button>`}</div>
- ${lk.changing&&lk.mode==="set"?`<div class="f"><button class="btn ghost" data-a="pinremove">Remove my PIN</button></div>`:""}
- ${lk.mode==="enter"?`<div class="f"><button class="btn ghost" data-a="pinforgot">${lk.arm?"Tap again: erase everything on this device":"I forgot my PIN"}</button></div>`:""}</div>`;
- const i=$("#pin");if(i&&i.focus)i.focus()}
+ if(lk.mode==="backup"){const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString():"never";
+  L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left"><h2>Save my data</h2><div class="mute">Last saved: ${lb}. Tap Save, then choose where to keep it (Files, Google Drive or WhatsApp).</div>
+  <div class="f"><button class="btn" data-a="pinsave">Save to a file</button></div><div class="mute" style="margin-top:12px">If the file does not save, copy the text instead:</div><textarea id="bk" rows="3" readonly>${esc(JSON.stringify(S))}</textarea><div class="f"><button class="btn ghost" data-a="pincopy">Copy the text</button></div><div class="bad" style="margin-top:6px">${lk.msg||""}</div>
+  <h2 style="margin-top:16px">Restore my data</h2><div class="f"><button class="btn ghost" data-a="pinpick">Choose a saved file</button></div>
+  <input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none">
+  <div class="mute" style="margin-top:8px">Or paste the saved text:</div><textarea id="rs" rows="3" placeholder="Paste your saved data here">${esc(lk.rs||"")}</textarea>
+  <div class="f"><button class="btn ghost" data-a="pinrestore">${lk.arm?"Tap again to replace my data":"Restore"}</button></div><div class="f"><button class="btn ghost" data-a="pincancel">Close</button></div></div>`;return}
+ if(lk.mode==="question"){L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left"><h2>Security question</h2><div class="mute">If you forget your password, you will answer this question. Choose something only you know. Do not use something your kids could guess.</div><select id="sq" style="margin-top:8px">${QS.map(q=>`<option>${esc(q)}</option>`).join("")}<option value="__own">Write my own question…</option></select><input id="sqo" placeholder="Write your question" style="display:none;margin-top:8px"><input id="sa" placeholder="Your answer" autocomplete="off" style="margin-top:8px"><div class="bad">${lk.msg||""}</div><div class="f"><button class="btn" data-a="pinq">Save</button></div></div>`;return}
+ const T={enter:"Enter your password",change:"Enter your current password",set:"Choose a strong password",again:"Type the password again",recover:(getP()||{}).q?"Answer your security question":"Enter your recovery code",code:"Your recovery code"}[lk.mode];
+ let b=`<h2>${T}</h2>`;
+ if(lk.mode==="code")b+=`<div class="big" style="font-size:30px;margin:10px 0">${esc(lk.code)}</div><div class="mute">Write it on paper or send it to yourself. If you forget your password, this code is the only way back in. Without it, nobody can reset the password and keep your data.</div><div class="f"><button class="btn" data-a="pindone">I saved it</button></div>`;
+ else b+=`${lk.mode==="recover"&&(getP()||{}).q?`<div class="mute" style="margin:6px 0 10px;font-size:16px">${esc(getP().q)}</div>`:""}<input id="pin" type="${lk.mode==="recover"?"text":"password"}" autocomplete="off" style="text-align:center;font-size:22px">${lk.mode==="set"?`<div class="mute">At least 6 characters, with letters and numbers.</div>`:""}<div class="bad">${lk.msg||""}</div><div class="f"><button class="btn" data-a="pinok">OK</button>${lk.mode==="enter"?"":`<button class="btn ghost" data-a="pincancel">Cancel</button>`}</div>${lk.changing&&lk.mode==="set"?`<div class="f"><button class="btn ghost" data-a="pinremove">Remove my password</button></div>`:""}${lk.mode==="enter"?`<div class="f"><button class="btn ghost" data-a="pinforgot">I forgot my password</button></div>`:""}`;
+ L.innerHTML=`<div class="card" style="--c:var(--food)">${b}</div>`;const i=$("#pin");if(i&&i.focus)i.focus()}
 async function pinAct(a){
-
  if(a==="pinbackup"){lk={mode:"backup",msg:""};lockUI();return}
+ if(a==="pinpick"){$("#rf").click();return}
  if(a==="pincopy"){const t=$("#bk");let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{t.select();ok=document.execCommand("copy")}catch(x){}}
-  lk.msg=ok?"Copied ✓":"Press and hold the box, then tap Copy.";lockUI();return}
- if(a==="pinrestore"){let d;try{d=JSON.parse($("#rs").value)}catch(e){}
+  if(ok){S.lastBackup=Date.now();save()}lk.msg=ok?"Copied ✓ Now paste it in WhatsApp or Notes.":"Press and hold the box, tap Select all, then Copy.";lockUI();return}
+ if(a==="pinsave"){let fr=false;try{fr=typeof window!=="undefined"&&window.self!==window.top}catch(e){fr=true}
+  if(fr){lk.msg="Saving a file does not work on this test page. Use Copy the text, or try the installed app.";lockUI();return}
+const txt=JSON.stringify(S),name="family-wallet-backup.json";
+  try{const f=new File([txt],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Family Wallet backup"});S.lastBackup=Date.now();save();lk.msg="Saved ✓";lockUI();return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{const u=URL.createObjectURL(new Blob([txt],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);S.lastBackup=Date.now();save();lk.msg="Tried to save to Downloads. If you cannot find the file, use Copy the text."}catch(e){lk.msg="Could not save a file. Use Copy the text."}
+  lockUI();return}
+ if(a==="pinrestore"){const raw=($("#rs").value||"").trim();let d;try{d=JSON.parse(raw)}catch(e){}lk.rs=raw;
   if(!d||!d.food||!d.kids||!Array.isArray(d.exp)){lk.arm=false;lk.msg="That does not look like saved data.";lockUI();return}
   if(!lk.arm){lk.arm=true;lk.msg="";lockUI();return}
   try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}S=load();lk={mode:null};render();lockUI();return}
- if(a==="pinbtn"){lk=getPin()?{mode:"change",msg:""}:{mode:"set",msg:""};lockUI();return}
- if(a==="pincancel"){lk={mode:null};lockUI();return}
+ if(a==="pinq"){let q=$("#sq").value;if(q==="__own")q=$("#sqo").value.trim();const ans=$("#sa").value;
+  if(q.length<5){lk.msg="Please write a question.";lockUI();return}if(normA(ans).length<3){lk.msg="The answer needs at least 3 letters.";lockUI();return}
+  await savePw(lk.pw,q,ans);lk={mode:null};lockUI();return}
+ if(a==="pindone"){lk={mode:null};lockUI();return}
+ if(a==="pinbtn"){lk=getP()?{mode:"change",msg:""}:{mode:"set",msg:""};lockUI();return}
+ if(a==="pincancel"){lk=lk.rec?{mode:"enter",msg:""}:{mode:null};lockUI();return}
  if(a==="pinremove"){try{localStorage.removeItem(PK)}catch(e){}lk={mode:null};lockUI();return}
- if(a==="pinforgot"){if(!lk.arm){lk.arm=true;lockUI();return}try{localStorage.removeItem(PK);localStorage.removeItem(KEY)}catch(e){}S=load();lk={mode:null};render();lockUI();return}
- const v=$("#pin").value.trim();
- if(!/^\d{4,8}$/.test(v)){lk.msg="Use 4 to 8 numbers.";lockUI();return}
- const h=await hash(v);
- if(lk.mode==="enter"||lk.mode==="change"){if(h!==getPin()){lk.msg="Wrong PIN.";lockUI();return}
-  lk=lk.mode==="change"?{mode:"set",changing:true,msg:""}:{mode:null};lockUI();return}
- if(lk.mode==="set"){lk={mode:"again",first:v,changing:lk.changing,msg:""};lockUI();return}
- if(lk.mode==="again"){if(v!==lk.first){lk={mode:"set",changing:lk.changing,msg:"The PINs did not match. Try again."};lockUI();return}
-  try{localStorage.setItem(PK,h)}catch(e){}lk={mode:null};lockUI()}}
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="pin")pinAct("pinok")});
-if(getPin())lk={mode:"enter",msg:""};lockUI();
+ if(a==="pinforgot"){lk={mode:"recover",msg:""};lockUI();return}
+ const v=$("#pin").value,P=getP();
+ if(lk.mode==="recover"||lk.mode==="enter"||lk.mode==="change"){const w=lockWait(P);if(w){lk.msg="Too many tries. Wait "+w+" seconds.";lockUI();return}}
+ if(lk.mode==="recover"){if(!P||!P.r){lk.msg="No recovery code was made on this device.";lockUI();return}
+  if((await kdf(P.q?normA(v):normC(v),P.rs))!==P.r){lk.msg=await fail();lockUI();return}
+  P.f=0;P.u=0;setP(P);lk={mode:"set",rec:true,msg:""};lockUI();return}
+ if(lk.mode==="enter"||lk.mode==="change"){if(!(await checkPw(v))){lk.msg=await fail();lockUI();return}
+  P.f=0;P.u=0;setP(P);
+  lk=lk.mode==="change"?{mode:"set",changing:true,msg:""}:P.legacy?{mode:"set",msg:"Please choose a stronger password."}:{mode:null};lockUI();return}
+ if(lk.mode==="set"){if(v.length<6||!/[A-Za-z]/.test(v)||!/\d/.test(v)){lk.msg="Use at least 6 characters, with letters and numbers.";lockUI();return}
+  lk={mode:"again",first:v,changing:lk.changing,rec:lk.rec,msg:""};lockUI();return}
+ if(lk.mode==="again"){if(v!==lk.first){lk={mode:"set",changing:lk.changing,rec:lk.rec,msg:"The passwords did not match. Try again."};lockUI();return}
+  lk={mode:"question",pw:v,msg:""};lockUI()}}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="pin")pinAct("pinok");if(e.key==="Enter"&&e.target.id==="sa")pinAct("pinq")});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hidAt=Date.now();else if(getP()&&hidAt&&Date.now()-hidAt>120000&&!lk.mode){lk={mode:"enter",msg:""};lockUI()}});
+if(getP())lk={mode:"enter",msg:""};lockUI();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
