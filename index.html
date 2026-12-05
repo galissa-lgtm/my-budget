@@ -114,7 +114,7 @@ function potView(k){
  <div class="mute">Spent ${m(spent)} of ${m(lim)}</div>
  ${!p.limit?`<div class="mute">Tap Change at the bottom to set your amounts.</div>`:""}
  ${left<0?`<div class="bad">You are over by ${m(-left)}.</div>`:""}</div>`;
- h+=`<div class="card" ${sty(k)}><h2>Add an expense</h2>
+ h+=`<div class="card" ${sty(k)}><h2>Add an expense</h2>${wk?`<button class="btn ghost" data-a="pinreceipt" style="width:100%;margin-bottom:10px">📷 Add from a receipt photo or screenshot</button>`:""}
  <select id="ecat">${p.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}<option value="__new">➕ New category…</option></select>
  <input id="ncat" placeholder="Name of the new category" style="display:none;margin-top:8px">
  <div class="f"><input id="eamt" type="number" inputmode="decimal" placeholder="Amount" min="0"><input id="enote" placeholder="What did you buy?"></div>
@@ -276,6 +276,11 @@ document.addEventListener("click",e=>{
  save();render()});
 document.addEventListener("change",e=>{
  const el=e.target,d=el.dataset;
+ if(el.id==="rcf"){const f=el.files[0];if(f)readReceipt(f);return}
+ if(d.rn!==undefined){lk.items[+d.rn].name=el.value;return}
+ if(d.rcat!==undefined){lk.items[+d.rcat].cat=el.value;return}
+ if(d.rp!==undefined){lk.items[+d.rp].price=el.value;rcUpd();return}
+ if(d.rc!==undefined){lk.items[+d.rc].on=el.checked;rcUpd();return}
  if(el.id==="rf"){const f=el.files[0];if(f){const r=new FileReader();r.onload=()=>{lk.rs=String(r.result);lk.msg="File loaded. Tap Restore.";lockUI()};r.readAsText(f)}return}
  if(el.id==="sq"){$("#sqo").style.display=el.value==="__own"?"block":"none";return}
  if(el.id==="ecat"){$("#ncat").style.display=el.value==="__new"?"block":"none";return}
@@ -290,9 +295,44 @@ document.addEventListener("change",e=>{
  const p=f.split("|"),v=parseFloat(el.value)||0;
  if(p[1]==="cat")S[p[0]].cats.find(c=>c.id===p[2]).plan=v;else S[p[0]][p[1]]=v;
  save()});
-document.addEventListener("input",e=>{const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x)x.price=e.target.value;save();updTot()});
+document.addEventListener("input",e=>{if(e.target.dataset.rp!==undefined&&lk.items){lk.items[+e.target.dataset.rp].price=e.target.value;rcUpd();return}const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x)x.price=e.target.value;save();updTot()});
 applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
 render();
+const num=v=>parseFloat(String(v).replace(",","."))||0;
+const nz=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const KW=[["meat",["poulet","boeuf","viande","jambon","saucisse","steak","porc","agneau","poisson","saumon","thon","crevette","merguez","dinde","veau","lardon","bacon","escalope","cuisse","kuku","nyama","samaki","chicken","fish","beef","cabillaud","hache","kebab","knacki","chorizo","calamar","rosbif","roti"]],
+["cleaning",["lessive","vaisselle","savon","javel","nettoyant","eponge","sopalin","papier toilette","essuie","adoucissant","desinfectant","detergent","degraissant","sac poubelle","gel douche","shampo","dentifrice","lingette","mouchoir","couche","nettoy"]],
+["veg",["tomate","oignon","carotte","pomme","banane","orange","citron","salade","laitue","courgette","poivron","legume","fruit","haricot","lentille","pois chiche","avocat","concombre","ail ","epinard"," chou","champignon","mangue","raisin","fraise","poire","ananas","aubergine","patate","persil","coriandre","menthe","gingembre","clementine","kiwi","melon","pasteque","brocoli","poireau","radis"," mais ","petits pois","manioc","igname"]],
+["breakfast",["lait","cereale","pain","beurre","confiture","oeuf","yaourt","yogourt","cafe"," the ","nutella","miel","biscotte","croissant","brioche","fromage","muesli","flocon","tartiner","skyr","petit dej"]],
+["collation",["gateau","biscuit","compote","jus ","chips","barre","snack","madeleine","gouter","bonbon","chocolat","gaufre","cracker","popcorn","sirop","pepito","capri","fruits secs"]]];
+function guessCat(n){const t=" "+nz(n)+" ";if(/livraison|frais|service|pourboire|preparation/.test(t))return"other";for(const[c,ws] of KW){if(ws.some(w=>t.includes(w)))return c}return"groceries"}
+const SKIPR=/\b(total|sous total|tva|carte|especes|rendu|monnaie|bancaire|paiement|montant|remise|reduction|economie|cagnotte|points|ticket|facture|commande|client|merci|siret|tel|www|cb|mastercard|visa|date|heure|nb articles)\b/;
+function parseReceipt(text){
+ const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let items=[],total=0,pend="";
+ const pr=/(\d{1,4}\s?[.,]\s?\d{2})\s*(?:€|eur|euros|e)?\s*$/i;
+ for(const raw of lines){
+  const l=nz(raw).replace(/\s+/g," "),m=raw.match(pr),hasTot=/\btotal\b/.test(l)&&!/sous total/.test(l);
+  if(m&&hasTot){const v=num(m[1].replace(/\s/g,""));if(v>total)total=v;continue}
+  if(SKIPR.test(l)){pend="";continue}
+  const name=raw.replace(pr,"").replace(/^\s*\d+\s*[xX×]\s*/,"").replace(/\s*[xX×]\s*\d+\b/,"").replace(/[€|_~*]+/g," ").replace(/\s+/g," ").trim();
+  const letters=(name.match(/\p{L}/gu)||[]).length;
+  if(m){const nm=letters>=3?name:pend;pend="";const v=num(m[1].replace(/\s/g,""));if(!nm||v<=0)continue;
+   const q=raw.match(/^\s*(\d+)\s*[xX×]\s/)||raw.match(/\s[xX×]\s*(\d+)\b/);
+   items.push({name:(q&&+q[1]>1?q[1]+" × ":"")+nm,price:String(v),cat:guessCat(nm),on:true})}
+  else if(letters>=3)pend=name}
+ return{items,total}}
+let tessP=null;
+function loadTess(){if(window.Tesseract)return Promise.resolve();return tessP||(tessP=new Promise((res,rej)=>{const t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=res;t.onerror=()=>{tessP=null;rej(new Error("load"))};document.head.appendChild(t)}))}
+async function prepImg(f){try{const b=await createImageBitmap(f),mx=Math.max(b.width,b.height);if(mx<=2200)return f;const k=2200/mx,c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){return f}}
+async function readReceipt(file){
+ lk.stage="busy";lk.msg="Loading the reader… (the first time needs internet)";lockUI();
+ try{await loadTess();const img=await prepImg(file);
+  const r=await Tesseract.recognize(img,"fra+eng",{logger:m=>{if(m.status==="recognizing text"){lk.msg="Reading the receipt… "+Math.round(m.progress*100)+"%";const e=$("#rcmsg");if(e)e.textContent=lk.msg}}});
+  const o=parseReceipt(r.data.text||"");lk.items=o.items;lk.total=o.total;lk.stage="review";lk.msg=o.items.length?"":"I could not find items. Add them by hand."}
+ catch(e){lk.stage="pick";lk.msg="Could not read the photo. Check your internet and try again, or add the items by hand."}
+ lockUI()}
+const rcSum=()=>(lk.items||[]).reduce((a,x)=>a+(x.on?num(x.price):0),0);
+function rcUpd(){const a=$("#rctot"),b=$("#rcchk");if(a)a.textContent=m(rcSum());if(b)b.textContent=lk.total?(Math.abs(rcSum()-lk.total)<0.015?"Matches the receipt total ✓":"The receipt says "+m(lk.total)+". Your items add up to "+m(rcSum())+". Check the list."):""}
 const PK="my-budget-pin";let lk={mode:null,msg:""},hidAt=0;
 const hx=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""),enc=t=>new TextEncoder().encode(t);
 async function kdf(p,salt){try{const k=await crypto.subtle.importKey("raw",enc(p),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc(salt),iterations:150000},k,256))}catch(e){return"p:"+salt+p}}
@@ -310,12 +350,22 @@ const lockWait=P=>{const w=P&&P.u?Math.ceil((P.u-Date.now())/1000):0;return w>0?
 async function fail(){const P=getP()||{};P.f=(P.f||0)+1;let m="Wrong. Try again.";if(P.f>=3){const w=Math.min(900,30*Math.pow(2,P.f-3));P.u=Date.now()+w*1000;m="Wrong. Wait "+w+" seconds before trying again."}setP(P);return m}
 function lockUI(){const L=$("#lock");if(!lk.mode){L.hidden=true;L.innerHTML="";return}L.hidden=false;
  if(lk.mode==="backup"){const lb=S.lastBackup?new Date(S.lastBackup).toLocaleDateString():"never";
-  L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left"><h2>Save my data</h2><div class="mute">Last saved: ${lb}. Tap Save, then choose where to keep it (Files, Google Drive or WhatsApp).</div>
-  <div class="f"><button class="btn" data-a="pinsave">Save to a file</button></div><div class="mute" style="margin-top:12px">If the file does not save, copy the text instead:</div><textarea id="bk" rows="3" readonly>${esc(JSON.stringify(S))}</textarea><div class="f"><button class="btn ghost" data-a="pincopy">Copy the text</button></div><div class="bad" style="margin-top:6px">${lk.msg||""}</div>
-  <h2 style="margin-top:16px">Restore my data</h2><div class="f"><button class="btn ghost" data-a="pinpick">Choose a saved file</button></div>
-  <input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none">
-  <div class="mute" style="margin-top:8px">Or paste the saved text:</div><textarea id="rs" rows="3" placeholder="Paste your saved data here">${esc(lk.rs||"")}</textarea>
-  <div class="f"><button class="btn ghost" data-a="pinrestore">${lk.arm?"Tap again to replace my data":"Restore"}</button></div><div class="f"><button class="btn ghost" data-a="pincancel">Close</button></div></div>`;return}
+  L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left"><h2>Save my data</h2><div class="mute">Last saved: ${lb}. Tap Send, choose WhatsApp, and send it to yourself. Keep that message.</div>
+  <div class="f"><button class="btn" data-a="pinshare">Send my data</button></div><div class="f"><button class="btn ghost" data-a="pincopy">Copy the text</button></div>
+  <textarea id="bk" rows="2" readonly style="margin-top:8px">${esc(JSON.stringify(S))}</textarea><div class="bad" style="margin-top:6px">${lk.msg||""}</div>
+  <h2 style="margin-top:16px">Restore my data</h2><div class="mute">In WhatsApp, copy your saved message. Then tap Paste.</div>
+  <div class="f"><button class="btn ghost" data-a="pinpaste">Paste</button></div>
+  <textarea id="rs" rows="3" placeholder="Your saved data will show here" style="margin-top:8px">${esc(lk.rs||"")}</textarea>
+  <div class="f"><button class="btn ghost" data-a="pinrestore">${lk.arm?"Tap again to replace my data":"Restore"}</button></div>
+  <div class="f"><button class="btn ghost" data-a="pinpick">Choose a saved file instead</button></div><input type="file" id="rf" accept=".json,application/json,text/plain" style="display:none">
+  <div class="f"><button class="btn ghost" data-a="pincancel">Close</button></div></div>`;return}
+ if(lk.mode==="receipt"){let b=`<h2>Add from a receipt</h2>`;
+  if(lk.stage==="pick")b+=`<div class="mute">Take a photo of a paper receipt, or choose a screenshot of your delivery order. You can check the list before anything is added.</div><div class="f"><button class="btn" data-a="pinrcfile">📷 Photo or screenshot</button></div><input type="file" id="rcf" accept="image/*" style="display:none"><div class="f"><button class="btn ghost" data-a="pinrcmore">Add the items by hand</button></div><div class="bad" style="margin-top:8px">${esc(lk.msg||"")}</div><div class="f"><button class="btn ghost" data-a="pincancel">Close</button></div>`;
+  else if(lk.stage==="busy")b+=`<div class="mute" id="rcmsg" style="margin:14px 0">${esc(lk.msg||"")}</div><div class="mute">Please wait. The first time can take a minute.</div>`;
+  else{b+=`<div class="mute">Check each line. Untick what you do not want.</div>`;
+   (lk.items||[]).forEach((x,i)=>{b+=`<div class="cat"><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" data-rc="${i}" ${x.on?"checked":""}><input data-rn="${i}" value="${esc(x.name)}" placeholder="Item"></div><div class="f"><select data-rcat="${i}">${S.food.cats.map(c=>`<option value="${c.id}" ${c.id===x.cat?"selected":""}>${esc(c.name)}</option>`).join("")}</select><input type="number" inputmode="decimal" data-rp="${i}" value="${esc(x.price)}" placeholder="Price" style="max-width:110px"></div></div>`});
+   b+=`<div class="bad">${esc(lk.msg||"")}</div><div class="row" style="margin-top:10px"><b>Total</b><b class="big" style="font-size:26px" id="rctot">${m(rcSum())}</b></div><div class="mute" id="rcchk"></div><div class="f"><button class="btn ghost" data-a="pinrcmore">+ Add a row</button></div><div class="f"><button class="btn" data-a="pinrcadd">Add to Food budget</button></div><div class="f"><button class="btn ghost" data-a="pincancel">Cancel</button></div>`}
+  L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left;width:min(440px,100%)">${b}</div>`;rcUpd();return}
  if(lk.mode==="question"){L.innerHTML=`<div class="card" style="--c:var(--food);text-align:left"><h2>Security question</h2><div class="mute">If you forget your password, you will answer this question. Choose something only you know. Do not use something your kids could guess.</div><select id="sq" style="margin-top:8px">${QS.map(q=>`<option>${esc(q)}</option>`).join("")}<option value="__own">Write my own question…</option></select><input id="sqo" placeholder="Write your question" style="display:none;margin-top:8px"><input id="sa" placeholder="Your answer" autocomplete="off" style="margin-top:8px"><div class="bad">${lk.msg||""}</div><div class="f"><button class="btn" data-a="pinq">Save</button></div></div>`;return}
  const T={enter:"Enter your password",change:"Enter your current password",set:"Choose a strong password",again:"Type the password again",recover:(getP()||{}).q?"Answer your security question":"Enter your recovery code",code:"Your recovery code"}[lk.mode];
  let b=`<h2>${T}</h2>`;
@@ -327,12 +377,10 @@ async function pinAct(a){
  if(a==="pinpick"){$("#rf").click();return}
  if(a==="pincopy"){const t=$("#bk");let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{t.select();ok=document.execCommand("copy")}catch(x){}}
   if(ok){S.lastBackup=Date.now();save()}lk.msg=ok?"Copied ✓ Now paste it in WhatsApp or Notes.":"Press and hold the box, tap Select all, then Copy.";lockUI();return}
- if(a==="pinsave"){let fr=false;try{fr=typeof window!=="undefined"&&window.self!==window.top}catch(e){fr=true}
-  if(fr){lk.msg="Saving a file does not work on this test page. Use Copy the text, or try the installed app.";lockUI();return}
-const txt=JSON.stringify(S),name="family-wallet-backup.json";
-  try{const f=new File([txt],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Family Wallet backup"});S.lastBackup=Date.now();save();lk.msg="Saved ✓";lockUI();return}}catch(e){if(e&&e.name==="AbortError")return}
-  try{const u=URL.createObjectURL(new Blob([txt],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);S.lastBackup=Date.now();save();lk.msg="Tried to save to Downloads. If you cannot find the file, use Copy the text."}catch(e){lk.msg="Could not save a file. Use Copy the text."}
-  lockUI();return}
+ if(a==="pinshare"){const txt=JSON.stringify(S);
+  try{if(navigator.share){await navigator.share({title:"Family Wallet backup",text:txt});S.lastBackup=Date.now();save();lk.msg="Sent ✓ Keep that message safe.";lockUI();return}}catch(e){if(e&&e.name==="AbortError")return}
+  lk.msg="Sharing does not work here. Use Copy the text.";lockUI();return}
+ if(a==="pinpaste"){try{lk.rs=await navigator.clipboard.readText();lk.msg="Pasted. Now tap Restore."}catch(e){lk.msg="Press and hold the box below, then tap Paste."}lockUI();return}
  if(a==="pinrestore"){const raw=($("#rs").value||"").trim();let d;try{d=JSON.parse(raw)}catch(e){}lk.rs=raw;
   if(!d||!d.food||!d.kids||!Array.isArray(d.exp)){lk.arm=false;lk.msg="That does not look like saved data.";lockUI();return}
   if(!lk.arm){lk.arm=true;lk.msg="";lockUI();return}
@@ -340,6 +388,12 @@ const txt=JSON.stringify(S),name="family-wallet-backup.json";
  if(a==="pinq"){let q=$("#sq").value;if(q==="__own")q=$("#sqo").value.trim();const ans=$("#sa").value;
   if(q.length<5){lk.msg="Please write a question.";lockUI();return}if(normA(ans).length<3){lk.msg="The answer needs at least 3 letters.";lockUI();return}
   await savePw(lk.pw,q,ans);lk={mode:null};lockUI();return}
+ if(a==="pinreceipt"){lk={mode:"receipt",stage:"pick",msg:""};lockUI();return}
+ if(a==="pinrcfile"){$("#rcf").click();return}
+ if(a==="pinrcmore"){lk.items=lk.items||[];lk.items.push({name:"",price:"",cat:"groceries",on:true});lk.stage="review";lk.msg="";lockUI();return}
+ if(a==="pinrcadd"){const it=(lk.items||[]).filter(x=>x.on&&num(x.price)>0);if(!it.length){lk.msg="There is nothing to add yet.";lockUI();return}
+  it.forEach(x=>S.exp.push({id:uid(),pot:"food",cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",per:S.per,mo:S.month,amt:num(x.price),note:(x.name||"Receipt item").trim()}));
+  save();lk={mode:null};tab="food";render();lockUI();return}
  if(a==="pindone"){lk={mode:null};lockUI();return}
  if(a==="pinbtn"){lk=getP()?{mode:"change",msg:""}:{mode:"set",msg:""};lockUI();return}
  if(a==="pincancel"){lk=lk.rec?{mode:"enter",msg:""}:{mode:null};lockUI();return}
