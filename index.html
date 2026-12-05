@@ -6,13 +6,13 @@
 <title>Family Wallet</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#b1245f">
+<meta name="theme-color" content="#9b2347">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Family Wallet">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito:wght@400;600;700&family=Lora:ital,wght@1,700&display=swap">
 <style>
 :root{--bg:#f2f6f4;--card:#fff;--ink:#1d2b28;--mute:#5f726d;--line:#dbe5e1;--food:#2b7a57;--foodsoft:#dcefe6;--kids:#5b4b9a;--kidssoft:#e6e1f5;--wish:#b87708;--wishsoft:#f8ecd2;--bad:#c0392b;--track:#e4ece8;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -62,11 +62,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lock{overflow:auto;position:fixed;inset:0;background:var(--bg);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}.lock[hidden]{display:none}.lock .card{width:min(360px,100%);text-align:center;margin:0}
 .btn.set{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;background:var(--card);color:var(--ink);border:2px solid var(--mute);font-size:17px}
 :root{--boxes:#5b4b9a;--boxessoft:#e6e1f5}.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.swb{width:42px;height:42px;border-radius:50%;border:3px solid transparent;padding:0}.swb.sel{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--card)}
+.brandrow{display:flex;align-items:center;gap:10px;margin:6px 0 14px;min-width:0}.brandrow img{border-radius:11px;flex:none}.brand{font:italic 700 clamp(20px,6vw,26px) Lora,Georgia,serif;color:#7a1a38;white-space:nowrap}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand{color:#f0a3bb}}:root[data-theme="dark"] .brand{color:#f0a3bb}
 </style>
 </head>
 <body>
 <main>
-<div class="row" style="align-items:center;flex-wrap:wrap"><h1>Family Wallet</h1><button class="btn" style="--c:var(--ink)" data-a="drawer" aria-label="Settings">⚙ Settings</button></div>
+<div class="row" style="align-items:center;flex-wrap:nowrap;gap:8px"><h1 class="brandrow"><img src="icon-192.png" alt="" width="42" height="42"><span class="brand">Family Wallet</span></h1><button class="btn" style="--c:#9b2347;flex:none;white-space:nowrap" data-a="drawer" aria-label="Settings">⚙ Settings</button></div>
 <nav id="nav"></nav>
 <div id="v"></div>
 <div class="ov" id="ov" data-a="close"></div><div class="lock" id="lock" hidden></div>
@@ -203,9 +205,9 @@ function sumView(){
   p.cats.forEach(c=>{const x=ex.filter(e=>e.cat===c.id).reduce((a,e)=>a+e.amt,0);if(x>0||c.plan>0)h+=`<div class="row"><span>${esc(c.name)}</span><span class="${c.plan>0&&x>c.plan?"bad":""}">${m(x)}${c.plan>0?" / "+m(c.plan):""}</span></div>`});
   h+=`</div>`});
  return h+`<div class="card"><div class="row"><b>Total spent in ${monthLabel(sm)}</b><b class="big" style="font-size:26px">${m(tot)}</b></div></div>`}
-const PAL={green:["#2b7a57","#dcefe6","#5fc196","#1f3a2f"],purple:["#5b4b9a","#e6e1f5","#b3a5ee","#2c2850"],blue:["#2563a8","#dbe8f7","#7fb2ee","#1d3552"],pink:["#b83280","#f9e0ef","#f08cc4","#40203a"],orange:["#c2410c","#fde6d8","#f5a06b","#402415"],teal:["#0f766e","#d5f0ed","#5fd1c7","#163b38"],red:["#b91c1c","#fbe0e0","#ff8f8f","#442020"],gold:["#b87708","#f8ecd2","#e8b04a","#3a2f14"]};
+const PAL={wine:["#9b2347","#f7dfe6","#e68aa6","#40202b"],green:["#2b7a57","#dcefe6","#5fc196","#1f3a2f"],purple:["#5b4b9a","#e6e1f5","#b3a5ee","#2c2850"],blue:["#2563a8","#dbe8f7","#7fb2ee","#1d3552"],pink:["#b83280","#f9e0ef","#f08cc4","#40203a"],orange:["#c2410c","#fde6d8","#f5a06b","#402415"],teal:["#0f766e","#d5f0ed","#5fd1c7","#163b38"],red:["#b91c1c","#fbe0e0","#ff8f8f","#442020"],gold:["#b87708","#f8ecd2","#e8b04a","#3a2f14"]};
 const SEC=[["food","Food","--food"],["kids","Kids money","--kids"],["boxes","Kids’ boxes","--boxes"],["wish","Wish list","--wish"]];
-const CDEF={food:"green",kids:"purple",boxes:"purple",wish:"gold"};
+const CDEF={food:"wine",kids:"purple",boxes:"purple",wish:"gold"};
 function applyTheme(){const r=document.documentElement;if(!r||!r.style)return;const t=S.theme||"auto";
  if(t==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",t);
  const dark=t==="dark"||(t==="auto"&&typeof matchMedia==="function"&&matchMedia("(prefers-color-scheme: dark)").matches);
