@@ -83,7 +83,7 @@ const DEF={
  exp:[],wishes:[],per:1,menu:["","","","","","",""],extra:["","","","","","",""],shop:[],tick:{},dropped:{}};
 const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const DISH=[[["ugali"],["maize flour"]],[["sukuma","kale"],["sukuma wiki","onions","tomatoes","cooking oil"]],[["rice","wali","pilau"],["rice","cooking oil","onions"]],[["pilau"],["meat","pilau spice","garlic"]],[["bean","maharage","githeri"],["beans","onions","tomatoes","cooking oil","coconut milk"]],[["chapati","chapo"],["wheat flour","cooking oil","salt","sugar"]],[["egg"],["eggs","onions","tomatoes","cooking oil"]],[["chicken"],["chicken","onions","tomatoes","garlic","cooking oil"]],[["fish"],["fish","lemon","onions","tomatoes","cooking oil"]],[["potato","chips"],["potatoes","cooking oil","salt"]],[["spaghetti","pasta","macaroni"],["pasta","onions","tomatoes","cooking oil"]],[["pancake"],["flour","eggs","milk","sugar","cooking oil"]],[["porridge","uji"],["flour","milk","sugar"]],[["mandazi"],["flour","sugar","coconut milk","cooking oil"]],[["cabbage"],["cabbage","onions","tomatoes","cooking oil"]],[["lentil","dengu"],["lentils","onions","tomatoes","garlic","cooking oil"]],[["bread","tea"],["bread","tea leaves","milk","sugar"]],[["beef","meat"],["meat","onions","tomatoes","garlic"]],[["banana","matoke"],["bananas","onions","tomatoes"]]];
-let S=load(),sm=null,dr=null,tab="food",editing=false,resetArm=false;
+let S=load(),recOpen=false,sm=null,dr=null,tab="food",editing=false,resetArm=false;
 function load(){let s=null;try{const r=localStorage.getItem(KEY);if(r)s=JSON.parse(r)}catch(e){}
  if(!s)s=JSON.parse(JSON.stringify(DEF));
  if(s.other){s.other.cats.forEach(c=>{if(!s.kids.cats.some(x=>x.id===c.id))s.kids.cats.push(c)});s.exp.forEach(e=>{if(e.pot==="other")e.pot="kids"});delete s.other}
@@ -114,7 +114,7 @@ function potView(k){
  <div class="mute">Spent ${m(spent)} of ${m(lim)}</div>
  ${!p.limit?`<div class="mute">Tap Change at the bottom to set your amounts.</div>`:""}
  ${left<0?`<div class="bad">You are over by ${m(-left)}.</div>`:""}</div>`;
- h+=`<div class="card" ${sty(k)}><h2>Add an expense</h2>${wk?`<button class="btn ghost" data-a="pinreceipt" style="width:100%;margin-bottom:10px">📷 Add from a receipt photo or screenshot</button>`:""}
+ h+=`<div class="card" ${sty(k)}><h2>Add an expense</h2>
  <select id="ecat">${p.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}<option value="__new">➕ New category…</option></select>
  <input id="ncat" placeholder="Name of the new category" style="display:none;margin-top:8px">
  <div class="f"><input id="eamt" type="number" inputmode="decimal" placeholder="Amount" min="0"><input id="enote" placeholder="What did you buy?"></div>
@@ -125,9 +125,9 @@ function potView(k){
   const st=pl>0?(s>=pl?`<div class="${o?"bad":"ok"}">${o?"Over by "+m(s-pl)+". ":"✔ Full. "}Wait for ${wk?"the next 2 weeks":"next month"}.</div>`:`<div class="mute">${m(pl-s)} left</div>`):(s>0?`<div class="mute">Not planned. Counted in your total.</div>`:"");
   h+=`<div class="cat"><div class="row"><b>${esc(c.name)}</b><span class="${o?"bad":""}">${pl>0?m(s)+" / "+m(pl):m(s)}</span></div>
   ${pl>0?`<div class="bar ${o?"over":""}"><i style="width:${pct(s,pl)}%"></i></div>`:""}${st}</div>`});
- h+=`</div><div class="card" ${sty(k)}><h2>Recent</h2>`;
- if(!ex.length)h+=`<div class="empty">Nothing yet. Add your first expense above.</div>`;
- ex.slice().reverse().slice(0,20).forEach(e=>{const c=p.cats.find(c=>c.id===e.cat);
+ h+=`</div><div class="card" ${sty(k)}><button class="x" data-a="recent" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:0;font:inherit;color:inherit;text-align:left"><h2 style="margin:0">What I bought (${ex.length})</h2><span style="font-size:16px">${m(spent)} ${recOpen?"▾":"▸"}</span></button>`;
+ if(recOpen&&!ex.length)h+=`<div class="empty">Nothing yet. Add your first expense above.</div>`;
+ (recOpen?ex.slice().reverse():[]).forEach(e=>{const c=p.cats.find(c=>c.id===e.cat);
   h+=`<div class="exp"><span><span class="tag">${esc(c?c.name:"Removed")}</span> ${esc(e.note||"")}</span><span><b>${m(e.amt)}</b><button class="x" aria-label="Delete" data-a="delexp" data-id="${e.id}">×</button></span></div>`});
  h+=`</div><div class="card" ${sty(k)}><div class="row"><h2>Amounts for the month</h2><button class="btn ghost" data-a="edit">${editing?"Done":"Change"}</button></div>`;
  if(editing){
@@ -157,13 +157,13 @@ function menuView(){
 function guess(n){const has=a=>a.some(w=>n.includes(w));const c=has(["chicken","kuku","fish","samaki","meat","beef","nyama","sausage","goat"])?"meat":has(["cabbage","kale","sukuma","tomato","onion","banana","bean","lentil","fruit","vegetable","potato","carrot","spinach","maharage","dengu","apple","orange","avocado"])?"veg":has(["bread","tea","milk","egg"])?"breakfast":has(["soap","bleach","detergent","clean","omo"])?"cleaning":"groceries";return S.food.cats.some(x=>x.id===c)?c:S.food.cats[0].id}
 function totHTML(){const t={};let g=0;S.shop.forEach(x=>{const v=parseFloat(x.price)||0;if(v>0){t[x.cat]=(t[x.cat]||0)+v;g+=v}});
  const nm=Object.fromEntries(S.food.cats.map(c=>[c.id,c.name]));
- return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`}
+ return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`+(S.rctotal?`<div class="mute" style="margin-top:6px">Receipt total: ${m(S.rctotal)}${Math.abs(g-S.rctotal)<0.015?" ✓ matches":". Your list adds up to "+m(g)+". Check the prices."}</div>`:"")}
 function updTot(){const el=$("#stot");if(el)el.innerHTML=totHTML()}
 function shopView(){
  auto().forEach(n=>{if(!S.shop.some(x=>x.name.toLowerCase()===n)&&!S.dropped[n])S.shop.push({id:uid(),name:n,price:"",cat:guess(n),done:false})});
  S.shop.forEach(x=>{if(!x.cat)x.cat=guess(x.name.toLowerCase());if(x.price==null)x.price=""});save();
  const opts=x=>S.food.cats.map(c=>`<option value="${c.id}" ${c.id===x.cat?"selected":""}>${esc(c.name)}</option>`).join("");
- let h=`<h2>Shopping list</h2><div class="mute">Write the price of each thing you buy. The total goes to your Food budget.</div><div class="f"><input id="sitem" placeholder="Add an item"><button class="btn" data-a="addshop" style="flex:0 0 auto">Add</button></div>`;
+ let h=`<h2>Shopping list</h2><div class="mute">Write the price of each thing you buy. The total goes to your Food budget.</div><div class="f"><input id="sitem" placeholder="Add an item"><button class="btn" data-a="addshop" style="flex:0 0 auto">Add</button></div><div class="f"><button class="btn ghost" data-a="rcpick">📷 Add from a receipt photo or screenshot</button></div><input type="file" id="rcf" accept="image/*" style="display:none">${rcMsg?`<div class="mute" id="rcmsg" style="margin:6px 0">${esc(rcMsg)}</div>`:""}`;
  if(!S.shop.length)h+=`<div class="empty">Your list is empty. Write your menu first, or add an item above.</div>`;
  S.shop.forEach(x=>h+=`<div class="cat"><div class="row"><label><input type="checkbox" style="width:auto;margin-right:10px" ${x.done?"checked":""} data-a="tickshop" data-id="${x.id}">${x.done?`<s class="mute">${esc(x.name)}</s>`:`<b>${esc(x.name)}</b>`}</label><button class="x" aria-label="Delete" data-a="delshop" data-id="${x.id}">×</button></div><div class="f"><select data-sc="${x.id}">${opts(x)}</select><input type="number" inputmode="decimal" placeholder="Price" value="${esc(x.price||"")}" data-sp="${x.id}"></div></div>`);
  return h+`<div class="card" style="margin-top:12px;--c:var(--food)"><h2>Total</h2><div id="stot">${totHTML()}</div><div class="f"><button class="btn" data-a="sendshop">Add to Food budget</button></div></div>`}
@@ -242,6 +242,8 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("[data-a]");if(!b||b.type==="checkbox")return;
  const a=b.dataset.a,id=b.dataset.id;
  if(a.startsWith("pin")){pinAct(a);return}
+ if(a==="recent"){recOpen=!recOpen;render();return}
+ if(a==="rcpick"){$("#rcf").click();return}
  if(a==="mprev"||a==="mnext"){const[y,mo]=S.month.split("-").map(Number),dd=new Date(y,mo-1+(a==="mnext"?1:-1),1);S.month=dd.getFullYear()+"-"+String(dd.getMonth()+1).padStart(2,"0");save();render();return}
  if(a==="drawer"){dr="home";drawer();return}
  if(a==="close"){dr=null;drawer();return}
@@ -271,12 +273,12 @@ document.addEventListener("click",e=>{
  else if(a==="delshop"){const x=S.shop.find(x=>x.id===id);if(x)S.dropped[x.name.toLowerCase()]=1;S.shop=S.shop.filter(x=>x.id!==id);save();drawer();return}
  else if(a==="sendshop"){const it=S.shop.filter(x=>parseFloat(x.price)>0);if(!it.length)return;
   it.forEach(x=>{S.exp.push({id:uid(),pot:"food",cat:x.cat,per:S.per,mo:S.month,amt:parseFloat(x.price),note:x.name});S.dropped[x.name.toLowerCase()]=1});
-  S.shop=S.shop.filter(x=>!(parseFloat(x.price)>0));dr=null;tab="food";editing=false}
+  S.shop=S.shop.filter(x=>!(parseFloat(x.price)>0));S.rctotal=0;rcMsg="";dr=null;tab="food";editing=false}
  else if(a==="reset"){if(!resetArm){resetArm=true;render();return}S.exp=[];S.per=1;S.shop=[];S.dropped={};resetArm=false}
  save();render()});
 document.addEventListener("change",e=>{
  const el=e.target,d=el.dataset;
- if(el.id==="rcf"){const f=el.files[0];if(f)readReceipt(f);return}
+ if(el.id==="rcf"){const f=el.files[0];if(f)readReceipt(f);el.value="";return}
  if(d.rn!==undefined){lk.items[+d.rn].name=el.value;return}
  if(d.rcat!==undefined){lk.items[+d.rcat].cat=el.value;return}
  if(d.rp!==undefined){lk.items[+d.rp].price=el.value;rcUpd();return}
@@ -324,13 +326,16 @@ function parseReceipt(text){
 let tessP=null;
 function loadTess(){if(window.Tesseract)return Promise.resolve();return tessP||(tessP=new Promise((res,rej)=>{const t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=res;t.onerror=()=>{tessP=null;rej(new Error("load"))};document.head.appendChild(t)}))}
 async function prepImg(f){try{const b=await createImageBitmap(f),mx=Math.max(b.width,b.height);if(mx<=2200)return f;const k=2200/mx,c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){return f}}
+let rcMsg="";
 async function readReceipt(file){
- lk.stage="busy";lk.msg="Loading the reader… (the first time needs internet)";lockUI();
+ rcMsg="Loading the reader… (the first time needs internet)";drawer();
  try{await loadTess();const img=await prepImg(file);
-  const r=await Tesseract.recognize(img,"fra+eng",{logger:m=>{if(m.status==="recognizing text"){lk.msg="Reading the receipt… "+Math.round(m.progress*100)+"%";const e=$("#rcmsg");if(e)e.textContent=lk.msg}}});
-  const o=parseReceipt(r.data.text||"");lk.items=o.items;lk.total=o.total;lk.stage="review";lk.msg=o.items.length?"":"I could not find items. Add them by hand."}
- catch(e){lk.stage="pick";lk.msg="Could not read the photo. Check your internet and try again, or add the items by hand."}
- lockUI()}
+  const r=await Tesseract.recognize(img,"fra+eng",{logger:m=>{if(m.status==="recognizing text"){rcMsg="Reading the receipt… "+Math.round(m.progress*100)+"%";const e=$("#rcmsg");if(e)e.textContent=rcMsg}}});
+  const o=parseReceipt(r.data.text||"");
+  o.items.forEach(x=>S.shop.push({id:uid(),name:x.name,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
+  S.rctotal=o.total||0;rcMsg=o.items.length?"Found "+o.items.length+" items. Check the prices below.":"I could not find items. Add them by hand below.";save()}
+ catch(e){rcMsg="Could not read the photo. Check your internet and try again."}
+ drawer()}
 const rcSum=()=>(lk.items||[]).reduce((a,x)=>a+(x.on?num(x.price):0),0);
 function rcUpd(){const a=$("#rctot"),b=$("#rcchk");if(a)a.textContent=m(rcSum());if(b)b.textContent=lk.total?(Math.abs(rcSum()-lk.total)<0.015?"Matches the receipt total ✓":"The receipt says "+m(lk.total)+". Your items add up to "+m(rcSum())+". Check the list."):""}
 const PK="my-budget-pin";let lk={mode:null,msg:""},hidAt=0;
