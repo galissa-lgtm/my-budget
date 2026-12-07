@@ -20,6 +20,7 @@ function view(){
   '<div class="f"><button class="btn" data-ta="pick">Pick one for me</button><button class="btn ghost" data-ta="shop">Shopping list</button></div>'+
   '<div class="f"><input id="tmeal" placeholder="Add a meal your family eats"><button class="btn ghost" data-ta="addmeal" style="flex:0 0 auto">Add</button></div>'+
   '<div class="mute" style="margin-top:8px">'+(meals.length?meals.length+" meals in your rotation":"Add a few meals, then tap Pick one for me.")+'</div></div>';
+ h+=chips()+timerCard();
  h+='<h2 style="margin:18px 0 10px">Three things for today</h2>';
  TASKS.forEach(function(t){
   if(dn[t.id])n++;
@@ -43,7 +44,10 @@ function colorBoxes(){
 }
 var _d=drawer;
 drawer=function(){
+ if(dr==="mymeals"){mealsDrawer();return;}
  _d();applyDay();
+ if(dr==="home"){var mb=document.querySelector("#dr button[data-d=menu]");if(mb&&!document.querySelector("#dr button[data-d=mymeals]"))mb.insertAdjacentHTML("afterend",'<button class="btn set" data-d="mymeals">\uD83C\uDF7D My meals</button>');}
+ attachMeals();
  if(dr!=="colors")return;
  var box=document.querySelector("#dr > div:last-child");if(!box)return;
  box.querySelectorAll("b").forEach(function(b){if(b.textContent.indexOf("boxes")>-1)b.textContent=b.textContent.replace("boxes","pocket");});
@@ -66,6 +70,50 @@ lockUI=function(){
  document.querySelectorAll("#lock .mute").forEach(function(e){if(e.textContent.indexOf("with letters and numbers")>-1)e.textContent="At least 6 characters. Numbers are fine.";});
  document.querySelectorAll("#lock .bad").forEach(function(e){if(e.textContent.indexOf("stronger")>-1)e.textContent="Please choose a new password.";});
 };
+/* ---- meals memory ---- */
+function low(x){return String(x).trim().toLowerCase();}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function addMeal(n){n=String(n).trim();if(!n)return;S.meals=S.meals||[];if(!S.meals.some(function(x){return low(x)===low(n);}))S.meals.push(n);}
+function usedOn(n){return S.mealUsed&&S.mealUsed[low(n)];}
+function ago(n){var u=usedOn(n);if(!u)return "not cooked yet";var df=Math.round((new Date(iso(new Date())+"T12:00:00")-new Date(u+"T12:00:00"))/864e5);if(df<0)return "planned this week";if(df===0)return "today";if(df===1)return "yesterday";if(df<14)return df+" days ago";return Math.round(df/7)+" weeks ago";}
+function byOldest(){var a=(S.meals||[]).map(function(n,i){return {n:n,i:i,u:usedOn(n)||"0000"};});a.sort(function(x,y){return x.u<y.u?-1:x.u>y.u?1:0;});return a;}
+function markUsed(n,idx){S.mealUsed=S.mealUsed||{};var d=new Date();d.setDate(d.getDate()-(di()-idx));S.mealUsed[low(n)]=iso(d);}
+function attachMeals(){
+ var dl=document.getElementById("mealsList");
+ if(!dl){dl=document.createElement("datalist");dl.id="mealsList";document.body.appendChild(dl);}
+ dl.innerHTML=(S.meals||[]).map(function(n){return '<option value="'+esc(n)+'">';}).join("");
+ document.querySelectorAll("input[data-m]").forEach(function(i){i.setAttribute("list","mealsList");});
+}
+function mealsDrawer(){
+ document.getElementById("ov").classList.add("open");
+ var d=document.getElementById("dr");d.classList.add("open");
+ var h='<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">\u2039 Settings</button><button class="x" aria-label="Close" data-a="close">\u00D7</button></div><div style="margin-top:10px"><h2>My meals</h2><div class="mute">Every dish you write in the menu is saved here. The ones you have not cooked for longest are first.</div><div class="f"><input id="mnew" placeholder="Add a dish"><button class="btn" data-ta="madd" style="flex:0 0 auto">Add</button></div>';
+ var l=byOldest();
+ if(!l.length)h+='<div class="empty">No dishes yet. Write your menu and they will appear here.</div>';
+ l.forEach(function(x){h+='<div class="cat"><div class="row"><span><b>'+esc(x.n)+'</b><br><span class="mute">'+ago(x.n)+'</span></span><button class="x" aria-label="Delete" data-ta="mdel" data-i="'+x.i+'">\u00D7</button></div></div>';});
+ d.innerHTML=h+'</div>';
+}
+document.addEventListener("change",function(e){
+ var el=e.target;
+ if(el.dataset&&el.dataset.m!==undefined){var v=el.value.trim();if(v){addMeal(v);markUsed(v,+el.dataset.m);save();attachMeals();}}
+});
+/* ---- timer ---- */
+var TM={len:600,left:600,end:0,run:false,ctx:null};
+function fmt(s){var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
+function tmUI(){var e=document.getElementById("tmr"),b=document.getElementById("tgo");if(e)e.textContent=fmt(TM.left);if(b)b.textContent=TM.run?"Pause":(TM.left===0?"Done":"Start");}
+function beep(){try{var c=TM.ctx;if(!c)return;for(var i=0;i<3;i++){var o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=0.2;o.start(c.currentTime+i*0.4);o.stop(c.currentTime+i*0.4+0.25);}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}}
+setInterval(function(){if(!TM.run)return;TM.left=Math.max(0,Math.ceil((TM.end-Date.now())/1000));if(TM.left===0){TM.run=false;beep();}tmUI();},400);
+function timerCard(){
+ return '<div class="card" style="--c:var(--td,#7a1a38)"><h2>Timer</h2><div class="big" id="tmr">'+fmt(TM.left)+'</div>'+
+ '<div class="f"><button class="btn ghost" data-ta="tset" data-m="5">5 min</button><button class="btn ghost" data-ta="tset" data-m="10">10 min</button><button class="btn ghost" data-ta="tset" data-m="15">15 min</button></div>'+
+ '<div class="f"><button class="btn" id="tgo" data-ta="tgo">'+(TM.run?"Pause":(TM.left===0?"Done":"Start"))+'</button><button class="btn ghost" data-ta="treset">Reset</button></div></div>';
+}
+function chips(){
+ var l=byOldest().slice(0,5);if(!l.length)return "";
+ var h='<div class="card" style="--c:var(--td,#7a1a38)"><h2>Not cooked for a while</h2><div class="mute">Tap one to make it tonight\'s dinner.</div>';
+ l.forEach(function(x){h+='<button class="tk" data-ta="usem" data-i="'+x.i+'" style="margin:8px 0 0"><span><b>'+esc(x.n)+'</b><br><span class="mute">'+ago(x.n)+'</span></span></button>';});
+ return h+'</div>';
+}
 var _r=render;
 render=function(){
  var t=tab;
@@ -77,7 +125,7 @@ render=function(){
  applyDay();
  if(t==="boxes")colorBoxes();
  if(t==="boxes")document.querySelectorAll("#v h2").forEach(function(h){if(h.textContent.indexOf("boxes")>-1)h.textContent=h.textContent.replace("boxes","pocket");});
- if(t==="today")document.getElementById("v").innerHTML=view();
+ if(t==="today"){document.getElementById("v").innerHTML=view();attachMeals();}
 };
 
 document.addEventListener("click",function(e){
@@ -85,16 +133,28 @@ document.addEventListener("click",function(e){
  var a=b.dataset.ta;
  if(a==="task"){var d=done();d[b.dataset.id]=!d[b.dataset.id];save();render();}
  else if(a==="pick"){
-  var ml=S.meals||[];
+  var ml=byOldest();
   if(!ml.length){var inp=document.getElementById("tmeal");if(inp)inp.focus();return;}
-  S.menu[di()]=ml[Math.floor(Math.random()*ml.length)];save();render();
+  var pk=ml[Math.floor(Math.random()*Math.min(3,ml.length))].n;
+  S.menu[di()]=pk;markUsed(pk,di());save();render();
  }
  else if(a==="addmeal"){
   var el=document.getElementById("tmeal"),v=el?el.value.trim():"";
-  if(v){S.meals=S.meals||[];S.meals.push(v);save();render();}
+  if(v){addMeal(v);save();render();}
  }
  else if(a==="dcol"){S.colors=S.colors||{};S.colors.today=b.dataset.c;save();drawer();}
  else if(a==="kcol"){S.boxcol=S.boxcol||{};S.boxcol[b.dataset.id]=b.dataset.c;save();drawer();}
+ else if(a==="usem"){var nm=(S.meals||[])[+b.dataset.i];if(nm){S.menu[di()]=nm;markUsed(nm,di());save();render();}}
+ else if(a==="madd"){var ni=document.getElementById("mnew"),nv=ni?ni.value.trim():"";if(nv){addMeal(nv);save();mealsDrawer();}}
+ else if(a==="mdel"){(S.meals||[]).splice(+b.dataset.i,1);save();mealsDrawer();}
+ else if(a==="tset"){TM.run=false;TM.len=+b.dataset.m*60;TM.left=TM.len;render();}
+ else if(a==="treset"){TM.run=false;TM.left=TM.len;render();}
+ else if(a==="tgo"){
+  try{if(!TM.ctx)TM.ctx=new (window.AudioContext||window.webkitAudioContext)();if(TM.ctx.resume)TM.ctx.resume();}catch(x){}
+  if(TM.run){TM.left=Math.max(0,Math.ceil((TM.end-Date.now())/1000));TM.run=false;}
+  else{if(TM.left===0)TM.left=TM.len;TM.end=Date.now()+TM.left*1000;TM.run=true;}
+  tmUI();
+ }
  else if(a==="shop"){dr="shop";drawer();}
 });
 
