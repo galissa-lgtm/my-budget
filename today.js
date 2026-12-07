@@ -29,14 +29,26 @@ function view(){
  return h+'<div class="mute">A missed day starts fresh tomorrow. No streaks to break.</div>';
 }
 
+var BC=["#5b4b9a","#2b7a57","#2563a8","#b83280","#c2410c","#0f766e","#b91c1c","#b87708"];
+function colorBoxes(){
+ document.querySelectorAll("#v .card").forEach(function(c){
+  var del=c.querySelector("[data-a=delkid]");if(!del)return;
+  var id=del.dataset.id,idx=S.boxes.findIndex(function(x){return x.id===id});
+  var col=(S.boxcol&&S.boxcol[id])||BC[(idx<0?0:idx)%BC.length];
+  c.style.setProperty("--c",col);c.style.borderLeft="8px solid "+col;
+  var big=c.querySelector(".big");if(big)big.style.color=col;
+  c.insertAdjacentHTML("beforeend",'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'+BC.map(function(k){return '<button type="button" aria-label="Choose color" data-ta="bcol" data-id="'+id+'" data-c="'+k+'" style="width:30px;height:30px;border-radius:50%;padding:0;background:'+k+';border:3px solid '+(k===col?"var(--ink)":"transparent")+'"></button>';}).join("")+'</div>');
+ });
+}
 var _r=render;
 render=function(){
  var t=tab;
  if(t==="today")tab="food";
  _r();
  tab=t;
- var tabs=[["food","House","\uD83D\uDCB6"],["today","My Day","\u2600\uFE0F"],["kids","Kids","\uD83E\uDDD2"],["boxes","Pocket","\uD83D\uDCE6"],["wish","Wishes","\u2B50"]];
+ var tabs=[["food","Bills","\uD83C\uDFE0"],["today","My Day","\u2600\uFE0F"],["kids","Funds","\uD83D\uDCBC"],["boxes","Pocket","\uD83E\uDDD2"],["wish","Wishes","\uD83C\uDF81"]];
  document.getElementById("nav").innerHTML=tabs.map(function(x){return '<button data-t="'+x[0]+'" class="'+(t===x[0]?"on":"")+'"><span>'+x[2]+'</span>'+x[1]+'</button>';}).join("");
+ if(t==="boxes")colorBoxes();
  if(t==="today")document.getElementById("v").innerHTML=view();
 };
 
@@ -53,6 +65,7 @@ document.addEventListener("click",function(e){
   var el=document.getElementById("tmeal"),v=el?el.value.trim():"";
   if(v){S.meals=S.meals||[];S.meals.push(v);save();render();}
  }
+ else if(a==="bcol"){S.boxcol=S.boxcol||{};S.boxcol[b.dataset.id]=b.dataset.c;save();render();}
  else if(a==="shop"){dr="shop";drawer();}
 });
 
