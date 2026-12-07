@@ -51,6 +51,21 @@ drawer=function(){
  S.boxes.forEach(function(x){h+='<div class="card"><b>Pocket: '+esc(x.name)+'</b>'+sw("kcol",x.id,S.boxcol&&S.boxcol[x.id])+'</div>';});
  box.insertAdjacentHTML("beforeend",h);
 };
+var _p=pinAct;
+pinAct=async function(a){
+ if(a==="pinok"&&lk.mode==="set"){
+  var i=document.getElementById("pin"),v=i?i.value:"";
+  if(v.length>=6){lk={mode:"again",first:v,changing:lk.changing,rec:lk.rec,msg:""};lockUI();return;}
+  lk.msg="Use at least 6 characters.";lockUI();return;
+ }
+ return _p(a);
+};
+var _l=lockUI;
+lockUI=function(){
+ _l();
+ document.querySelectorAll("#lock .mute").forEach(function(e){if(e.textContent.indexOf("with letters and numbers")>-1)e.textContent="At least 6 characters. Numbers are fine.";});
+ document.querySelectorAll("#lock .bad").forEach(function(e){if(e.textContent.indexOf("stronger")>-1)e.textContent="Please choose a new password.";});
+};
 var _r=render;
 render=function(){
  var t=tab;
