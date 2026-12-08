@@ -1,117 +1,211 @@
-/* Today screen for Family Wallet. Add this file next to index.html. */
+/* Family Wallet add-on: bottom bar, My Day, My meals, menu picker, grocery sync, timer, calculator. */
 (function(){
 var TASKS=[
  {id:"kitchen",t:"Kitchen reset",h:"10 minutes: dishes, counters, floor spots"},
  {id:"clutter",t:"Clutter sweep, whole house",h:"10 minutes: put things back where they live"},
  {id:"bedroom",t:"Bedroom and laundry reset",h:"Make the bed, start or fold one load"}
 ];
+var CATS=["Rice & stew","Pilau","Pasta","Beans & lentils","Wraps","Soups","Easy & leftovers","Other"];
+var PREP={
+ "Rice & stew":["Wash the rice and leave it in water.","Chop the onions and tomatoes.","Cut and season the meat or fish."],
+ "Pilau":["Wash the rice.","Slice the onions.","Season the meat with pilau spice and garlic."],
+ "Pasta":["Chop the vegetables.","Put the water on to boil.","Get the sauce ingredients ready."],
+ "Beans & lentils":["Rinse the beans or lentils (soak them if needed).","Chop the onions and tomatoes.","Wash and cut the greens."],
+ "Wraps":["Wash and dry the lettuce.","Season the filling.","Take out the wraps."],
+ "Soups":["Put the pot on early.","Cut the meat and vegetables.","Peel the potatoes."],
+ "Easy & leftovers":["Take out the leftovers.","Warm them up.","Add fresh vegetables."],
+ "Other":["Take out the ingredients.","Chop what needs chopping."]
+};
+var DEF=[
+["Wali + mchuzi wa kuku wa nyanya","Rice & stew","rice,chicken,onions,tomatoes,garlic,cooking oil"],
+["Wali + mchuzi wa samaki wa nazi (light)","Rice & stew","rice,fish,coconut milk,onions,tomatoes,cooking oil"],
+["Wali + mchuzi wa minced meat (keema mild)","Rice & stew","rice,minced meat,onions,tomatoes,garlic,cooking oil"],
+["Wali + mchuzi wa kuku wa kukaanga kisha kuchemsha","Rice & stew","rice,chicken,onions,tomatoes,garlic,cooking oil"],
+["Pilau ya nyama (beef pilau)","Pilau","rice,meat,pilau spice,onions,garlic,cooking oil"],
+["Pilau ya kuku","Pilau","rice,chicken,pilau spice,onions,garlic,cooking oil"],
+["Pilau ya mboga (vegetable pilau)","Pilau","rice,carrots,pilau spice,onions,garlic,cooking oil"],
+["Pilau ya samaki","Pilau","rice,fish,pilau spice,onions,garlic,cooking oil"],
+["Pasta ya minced meat (classic red sauce, mild)","Pasta","pasta,minced meat,tomatoes,onions,garlic,cooking oil"],
+["Chicken chow mein pasta","Pasta","pasta,chicken,carrots,onions,garlic,cooking oil"],
+["Creamy chicken pasta (light milk)","Pasta","pasta,chicken,milk,onions,garlic"],
+["Egg & veggie pasta","Pasta","pasta,eggs,carrots,onions,tomatoes,cooking oil"],
+["Maharage + ugali + shoga","Beans & lentils","beans,maize flour,greens,onions,tomatoes,cooking oil"],
+["Maharage + ugali + green beans","Beans & lentils","beans,maize flour,green beans,onions,tomatoes,cooking oil"],
+["Adas + wali + carrots","Beans & lentils","lentils,rice,carrots,onions,tomatoes,cooking oil"],
+["Chicken tikka wrap","Wraps","chicken,wraps,lettuce,yogurt,onions"],
+["Egg & potato wrap","Wraps","eggs,potatoes,wraps,lettuce,yogurt"],
+["Tuna & sweetcorn wrap","Wraps","tuna,sweetcorn,wraps,lettuce,yogurt"],
+["Minced meat shawarma-style wrap","Wraps","minced meat,wraps,lettuce,tomatoes,yogurt"],
+["Supu ya kuku","Soups","chicken,potatoes,carrots,onions,garlic"],
+["Supu ya nyama (beef)","Soups","meat,potatoes,carrots,onions,garlic"],
+["Supu ya adas (dal soup)","Soups","lentils,carrots,onions,tomatoes,garlic"],
+["Supu ya mboga + viazi","Soups","potatoes,carrots,cabbage,onions,garlic"],
+["Leftovers / wali plain + mboga","Easy & leftovers","rice,spinach"],
+["Simple meal / leftovers","Easy & leftovers",""]
+];
+
 var css=document.createElement("style");
-css.textContent="main{padding-bottom:110px!important}nav#nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav#nav button,nav#nav button.on[data-t]{border:0;background:none;color:var(--mute);font:700 12px Nunito,sans-serif;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:0}nav#nav button span{font-size:22px;line-height:1}nav#nav button.on[data-t]{color:var(--td,#7a1a38)}button[data-a=drawer]{--c:#7a1a38!important}.tk{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px;margin-bottom:10px;font:inherit}.tk .bx{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--td,#7a1a38);display:grid;place-items:center;color:transparent;font-weight:700}.tk.done .bx{background:var(--food);border-color:var(--food);color:#fff}.tk.done b{text-decoration:line-through;opacity:.7}.tk:focus-visible{outline:3px solid var(--td,#7a1a38);outline-offset:2px}.winm{background:var(--wishsoft);color:var(--wish);font-weight:700;text-align:center;border-radius:16px;padding:14px;margin-bottom:10px}";
+css.textContent="main{padding-bottom:110px!important}"+
+"nav#nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}"+
+"nav#nav button,nav#nav button.on[data-t]{border:0;background:none;color:var(--mute);font:700 12px Nunito,sans-serif;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:0}"+
+"nav#nav button span{font-size:22px;line-height:1}"+
+"nav#nav button.on[data-t]{color:var(--td,#7a1a38)}"+
+"button[data-a=drawer]{--c:#7a1a38!important}"+
+".tk{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px;margin-bottom:10px;font:inherit}"+
+".tk .bx{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--td,#7a1a38);display:grid;place-items:center;color:transparent;font-weight:700}"+
+".tk.done .bx{background:var(--food);border-color:var(--food);color:#fff}"+
+".tk.done b{text-decoration:line-through;opacity:.7}"+
+".tk:focus-visible{outline:3px solid var(--td,#7a1a38);outline-offset:2px}"+
+".winm{background:var(--wishsoft);color:var(--wish);font-weight:700;text-align:center;border-radius:16px;padding:14px;margin-bottom:10px}"+
+".lnk{display:block;text-align:center;text-decoration:none}"+
+".tbl{width:100%;border-collapse:collapse;margin-top:8px}.tbl th{text-align:left;background:var(--track);padding:8px;font-size:14px}.tbl td{padding:8px;border-top:1px solid var(--line);font-size:15px;vertical-align:middle}"+
+"#calc{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}"+
+"#calc .pad{background:var(--bg);width:min(420px,100%);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}"+
+"#calc .scr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:right;font:700 34px Fraunces,Georgia,serif;overflow:auto;margin-bottom:10px}"+
+"#calc .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}"+
+"#calc .g button{padding:14px 0;font:700 20px Nunito,sans-serif;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}"+
+"#calc .g button.op{background:var(--td,#7a1a38);color:#fff;border-color:transparent}";
 document.head.appendChild(css);
 
+function low(x){return String(x==null?"":x).trim().toLowerCase();}
 function dk(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function di(){return (new Date().getDay()+6)%7;}
 function done(){if(!S.tday||S.tday.d!==dk())S.tday={d:dk(),done:{}};return S.tday.done;}
 
-
-var SEED=["Wali + mchuzi wa kuku wa nyanya","Wali + mchuzi wa samaki wa nazi (light)","Wali + mchuzi wa minced meat (keema, mild)","Wali + mchuzi wa kuku wa kukaanga kisha kuchemsha","Wali plain + mboga","Adas + wali + carrots","Pilau ya nyama (beef pilau)","Pilau ya kuku","Pilau ya mboga (vegetable pilau)","Pilau ya samaki","Pasta ya minced meat (classic red sauce, mild)","Chicken chow mein pasta","Creamy chicken pasta (light milk)","Egg & veggie pasta","Maharage + ugali + shoga","Maharage + ugali + green beans","Chicken tikka wrap (kuku wa kuoka, mild masala, lettuce, yogurt sauce kidogo)","Egg & potato wrap","Tuna & sweetcorn wrap","Minced meat shawarma-style wrap","Supu ya kuku","Supu ya nyama (beef)","Supu ya adas (dal soup)","Supu ya mboga + viazi","Chapati + maharage","Ugali + sukuma wiki + mayai","Githeri (maize and beans)","Wali + maharage ya nazi","Egg fried rice with veggies","Viazi karai + kachumbari"];
-function seedMeals(){if(S.mealsSeeded)return;SEED.forEach(function(n){addMeal(n);});S.mealsSeeded=1;save();}
-function hasW(l,a){return a.some(function(w){return l.indexOf(w)>-1;});}
-function prepFor(n){
- var l=String(n).toLowerCase(),t="45 min",s=[];
- var meat=hasW(l,["kuku","chicken","nyama","beef","samaki","fish","minced","keema"])&&l.indexOf("tuna")<0;
- if(l.indexOf("wrap")>-1||l.indexOf("shawarma")>-1){
-  if(l.indexOf("egg")>-1){t="30 min";s=["Peel, dice and boil the potatoes for 10 to 12 minutes.","Fry a little onion, add the potatoes, then the beaten eggs. Salt and stir until set.","Wash and slice the lettuce.","Warm the wraps in a dry pan, fill, roll and serve."];}
-  else if(l.indexOf("tuna")>-1){t="15 min";s=["Drain the tuna and sweetcorn into a bowl. Add a little yogurt, salt and pepper.","Wash and slice the lettuce.","Warm the wraps in a dry pan.","Fill, roll and serve. No cooking needed."];}
-  else if(l.indexOf("minced")>-1||l.indexOf("shawarma")>-1){t="35 min";s=["Fry the onion, then add the minced meat with mild spices and salt. Cook about 15 minutes.","Mix the yogurt sauce and slice the lettuce.","Warm the wraps in a dry pan.","Fill, roll and serve."];}
-  else{t="40 min";s=["Mix the chicken with yogurt, mild masala and salt. Leave for 10 minutes or more.","Fry or bake the chicken 15 to 20 minutes until cooked through.","Wash the lettuce and mix a little yogurt sauce.","Warm the wraps, fill, roll and serve."];}
- }else if(l.indexOf("pasta")>-1){
-  t="35 min";
-  var sauce=l.indexOf("minced")>-1?"Fry onion, add the mince, then tomatoes. Simmer 20 minutes for a mild red sauce.":l.indexOf("chow")>-1?"Stir-fry chicken strips with carrots and cabbage, add a little soy sauce.":l.indexOf("creamy")>-1?"Fry onion and garlic, cook the chicken pieces, then add light milk and simmer until creamy.":"Scramble the eggs with onion, then add chopped vegetables and cook until soft.";
-  s=["Boil water with salt for the pasta.",sauce,"Cook the pasta about 10 minutes. Drain, keep a little pasta water.","Mix the pasta into the sauce and serve hot."];
- }else if(l.indexOf("pilau")>-1){
-  t="1 hr 10 min";s=["Brown a lot of onion in oil.","Add pilau spice, salt and the meat, chicken, fish or vegetables. Cook until nearly tender (meat about 30 minutes, fish or vegetables 10).","Add washed rice and water, about 2 cups of water for each cup of rice.","Cover and cook on low heat for 20 minutes without stirring. Rest 5 minutes, then serve."];
- }else if(l.indexOf("supu")>-1){
-  t=l.indexOf("nyama")>-1?"1 hr 15 min":l.indexOf("kuku")>-1?"50 min":l.indexOf("adas")>-1?"45 min":"40 min";
-  s=["Put the meat, chicken or lentils in a pot with water, onion, garlic and salt.","Simmer until soft (beef about 1 hour, chicken 35 minutes, lentils 30 minutes).","Add potatoes, carrots or other vegetables for the last 15 to 20 minutes.","Add pepper and fresh coriander if you have it. Serve hot."];
- }else if(l.indexOf("chapati")>-1){
-  t="1 hr";s=["Mix the chapati dough and rest it 20 minutes.","Put the beans on to simmer with onion and tomato.","Roll and cook the chapati one by one.","Taste the beans for salt and serve."];
- }else if(l.indexOf("githeri")>-1||l.indexOf("maharage")>-1){
-  t="1 hr 30 min";s=["Beans take longest. Soak them overnight, or use beans you already boiled (then it is about 40 minutes).","Boil the beans until soft, about 1 hour.","Fry onion and tomato, add the beans (and coconut milk if you use it) and simmer 15 minutes."];
-  if(l.indexOf("ugali")>-1)s.push("Make the ugali last: boil water, add flour and stir about 10 minutes.");
-  if(l.indexOf("wali")>-1)s.push("Wash and cook the rice, about 20 minutes.");
- }else if(l.indexOf("adas")>-1){
-  t="45 min";s=["Wash the lentils and boil with onion until soft, about 25 minutes.","Fry onion and tomato with a little cumin, then add to the lentils.","Wash and cook the rice, about 20 minutes.","Slice and cook the carrots. Serve together."];
- }else if(l.indexOf("ugali")>-1){
-  t="30 min";s=["Wash and slice the greens (sukuma wiki or cabbage).","Fry onion and tomato, add the greens and cook about 8 minutes. Add eggs if you use them.","Boil water, add maize flour and stir hard for about 10 minutes.","Serve the ugali hot with the greens."];
- }else if(l.indexOf("fried rice")>-1){
-  t="30 min";s=["Cook the rice ahead and let it cool (cold rice fries best).","Scramble the eggs and set them aside.","Fry onion and chopped vegetables, then add the rice and a little soy sauce.","Mix in the eggs and serve."];
- }else if(l.indexOf("viazi")>-1){
-  t="40 min";s=["Peel and cut the potatoes. Boil 10 minutes.","Fry until golden with salt and a little turmeric.","Slice tomato and onion for kachumbari, add lemon and salt.","Serve together."];
- }else if(l.indexOf("plain")>-1){
-  t="25 min";s=["Wash and cook the rice, about 20 minutes.","Wash and chop the mboga (greens).","Fry onion, add the greens and cook 8 to 10 minutes.","Serve together."];
- }else if(l.indexOf("wali")>-1){
-  t="50 min";s=["Start the stew first: fry onion, add tomatoes, then the meat, chicken or fish. Simmer 25 to 30 minutes (fish and coconut need less).","Wash the rice and cook about 20 minutes.","Taste the stew for salt.","Serve the stew over the rice."];
- }else{
-  s=["Check you have everything for this dish.","Start the slowest part first (meat, beans or rice).","Prepare the sides while it cooks.","Taste, add salt, and serve."];
- }
- if(meat)s.unshift("Take the meat out of the freezer in the morning, or thaw it in cold water now.");
- return {time:t,steps:s};
+/* ---- meal book ---- */
+function ens(){
+ if(!S.book){S.book=DEF.map(function(d){return {n:d[0],c:d[1],ing:d[2]?d[2].split(","):[]};});save();}
+ if(S.meals&&S.meals.length){S.meals.forEach(function(n){addMeal(n,"Other");});S.meals=[];save();}
 }
-function dinnerCard(){
- var i=di(),t=String(S.menu[i]||"").trim(),n=(S.meals||[]).length;
- var h='<div class="card" style="--c:var(--td,#7a1a38)"><h2>Dinner tonight</h2>';
- if(t){
-  var p=prepFor(t);
-  h+='<div style="font-weight:800;font-size:24px;line-height:1.25;margin:2px 0 12px;color:var(--td,#7a1a38)">Today\u2019s dinner is '+esc(t)+'</div>'+
-   '<details open><summary style="font-weight:700;cursor:pointer;padding:4px 0">Prep guide \u00B7 about '+esc(p.time)+'</summary><ol style="margin:8px 0 0;padding-left:22px">'+
-   p.steps.map(function(x){return '<li style="margin:6px 0">'+esc(x)+'</li>';}).join("")+'</ol></details>'+
-   '<div class="f"><button class="btn ghost" data-ta="shop">Shopping list</button><button class="btn ghost" data-ta="menu">Change menu</button></div>';
- }else{
-  h+='<div class="mute">No dinner is planned for today yet.</div><div class="f"><button class="btn" data-ta="menu">Plan my menu</button><button class="btn ghost" data-ta="shop">Shopping list</button></div>';
- }
- h+='<div class="f"><input id="tmeal" placeholder="Add a meal your family eats"><button class="btn ghost" data-ta="addmeal" style="flex:0 0 auto">Add</button></div><div class="mute" style="margin-top:8px">'+n+' meals in My meals. Remove any in Settings, My meals.</div></div>';
- return h;
-}
-
-function view(){
- var dn=done(),n=0;
- var h=dinnerCard();
- h+=timerCard();
- h+='<h2 style="margin:18px 0 10px">Three things for today</h2>';
- TASKS.forEach(function(t){
-  if(dn[t.id])n++;
-  h+='<button class="tk'+(dn[t.id]?" done":"")+'" data-ta="task" data-id="'+t.id+'" aria-pressed="'+(dn[t.id]?"true":"false")+'"><span class="bx">\u2713</span><span><b>'+esc(t.t)+'</b><br><span class="mute">'+esc(t.h)+'</span></span></button>';
+function addMeal(n,c,ing){n=String(n).trim();if(!n)return;if(!S.book)S.book=[];
+ if(S.book.some(function(x){return low(x.n)===low(n);}))return;
+ S.book.push({n:n,c:c||"Other",ing:ing||[]});}
+function findDish(t){t=low(t);if(!t)return null;ens();var b=S.book,i;
+ for(i=0;i<b.length;i++)if(low(b[i].n)===t)return b[i];
+ for(i=0;i<b.length;i++){var n=low(b[i].n);if(n.indexOf(t)>-1||t.indexOf(n)>-1)return b[i];}
+ return null;}
+function usedOn(n){return S.mealUsed&&S.mealUsed[low(n)];}
+function ago(n){var u=usedOn(n);if(!u)return "not cooked yet";var df=Math.round((new Date(iso(new Date())+"T12:00:00")-new Date(u+"T12:00:00"))/864e5);
+ if(df<0)return "planned this week";if(df===0)return "today";if(df===1)return "yesterday";if(df<14)return df+" days ago";return Math.round(df/7)+" weeks ago";}
+function byOldest(){ens();var a=S.book.map(function(x,i){return {n:x.n,c:x.c,i:i,u:usedOn(x.n)||"0000"};});
+ a.sort(function(x,y){return x.u<y.u?-1:x.u>y.u?1:0;});return a;}
+function markUsed(n,idx){S.mealUsed=S.mealUsed||{};var d=new Date();d.setDate(d.getDate()-(di()-idx));S.mealUsed[low(n)]=iso(d);}
+function pickDish(excl){var l=byOldest().filter(function(x){return x.c!=="Easy & leftovers"&&excl.indexOf(low(x.n))<0;});
+ if(!l.length)return null;return l[Math.floor(Math.random()*Math.min(4,l.length))];}
+function optGroups(){ens();var h="";CATS.forEach(function(c){var o="";S.book.forEach(function(x,i){if(x.c===c)o+='<option value="'+i+'">'+esc(x.n)+'</option>';});if(o)h+='<optgroup label="'+esc(c)+'">'+o+'</optgroup>';});return h;}
+function setDay(i,d){S.menu[i]=d.n;markUsed(d.n,i);syncShop();save();}
+function syncShop(){
+ ens();var need={};
+ S.menu.forEach(function(t){var d=findDish(t);if(d)d.ing.forEach(function(g){if(!need[low(g)])need[low(g)]=g;});});
+ S.shop=(S.shop||[]).filter(function(x){return !x.a||need[low(x.name)]||x.done||parseFloat(x.price)>0;});
+ Object.keys(need).forEach(function(k){
+  if(S.shop.some(function(x){return low(x.name)===k;}))return;
+  S.shop.push({id:uid(),name:need[k],price:"",cat:guess(k),done:false,a:1});
  });
- if(n===TASKS.length)h+='<div class="winm">All three done. The house is in good shape today.</div>';
- return h+'<div class="mute">A missed day starts fresh tomorrow. No streaks to break.</div>';
+}
+function attachMeals(){
+ ens();var dl=document.getElementById("mealsList");
+ if(!dl){dl=document.createElement("datalist");dl.id="mealsList";document.body.appendChild(dl);}
+ dl.innerHTML=S.book.map(function(x){return '<option value="'+esc(x.n)+'">';}).join("");
+ document.querySelectorAll("input[data-m]").forEach(function(i){i.setAttribute("list","mealsList");});
+}
+function mealsDrawer(){
+ ens();
+ document.getElementById("ov").classList.add("open");
+ var d=document.getElementById("dr");d.classList.add("open");
+ var h='<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">\u2039 Settings</button><button class="x" aria-label="Close" data-a="close">\u00D7</button></div><div style="margin-top:10px"><h2>My meals</h2><div class="mute">Your dishes, by type. Dishes you have not cooked for longest are first in each group.</div>';
+ h+='<div class="card" style="margin-top:10px"><b>Add a dish</b><input id="mnew" placeholder="Dish name" style="margin-top:8px"><div class="f"><select id="mcat">'+CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("")+'</select></div><input id="ming" placeholder="What to buy (optional): rice, chicken, onions" style="margin-top:8px"><div class="f"><button class="btn" data-ta="madd">Add dish</button></div></div>';
+ h+='<table class="tbl">';
+ var all=byOldest();
+ CATS.forEach(function(c){var l=all.filter(function(x){return x.c===c;});if(!l.length)return;
+  h+='<tr><th colspan="3">'+esc(c)+' ('+l.length+')</th></tr>';
+  l.forEach(function(x){h+='<tr><td><b>'+esc(x.n)+'</b></td><td class="mute">'+ago(x.n)+'</td><td><button class="x" aria-label="Delete" data-ta="mdel" data-i="'+x.i+'">\u00D7</button></td></tr>';});
+ });
+ d.innerHTML=h+'</table></div>';
 }
 
+/* ---- timer ---- */
+var TM={len:600,left:600,end:0,run:false,ctx:null};
+function fmt(s){var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
+function tmUI(){var e=document.getElementById("tmr"),b=document.getElementById("tgo");if(e)e.textContent=fmt(TM.left);if(b)b.textContent=TM.run?"Pause":(TM.left===0?"Done":"Start");}
+function beep(){try{var c=TM.ctx;if(c){for(var i=0;i<3;i++){var o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=0.2;o.start(c.currentTime+i*0.4);o.stop(c.currentTime+i*0.4+0.25);}}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}}
+setInterval(function(){if(!TM.run)return;TM.left=Math.max(0,Math.ceil((TM.end-Date.now())/1000));if(TM.left===0){TM.run=false;beep();}tmUI();},400);
+function timerCard(){
+ return '<div class="card" style="--c:var(--td,#7a1a38)"><h2>Timer</h2><div class="big" id="tmr">'+fmt(TM.left)+'</div>'+
+ '<div class="f"><button class="btn ghost" data-ta="tset" data-m="5">5 min</button><button class="btn ghost" data-ta="tset" data-m="10">10 min</button><button class="btn ghost" data-ta="tset" data-m="15">15 min</button></div>'+
+ '<div class="f"><button class="btn" id="tgo" data-ta="tgo">'+(TM.run?"Pause":(TM.left===0?"Done":"Start"))+'</button><button class="btn ghost" data-ta="treset">Reset</button></div></div>';
+}
+
+/* ---- calculator ---- */
+var CK={disp:"0",acc:null,op:null,fresh:true};
+function cc(a,b,o){return o==="+"?a+b:o==="\u2212"?a-b:o==="\u00D7"?a*b:(b===0?0:a/b);}
+function fn(x){return String(Math.round(x*1e8)/1e8);}
+function ckUI(){var e=document.getElementById("cscr");if(e)e.textContent=CK.disp;}
+function ckey(k){
+ if((k>="0"&&k<="9")||k==="."){
+  if(CK.fresh){CK.disp=(k==="."?"0.":k);CK.fresh=false;}
+  else if(k==="."&&CK.disp.indexOf(".")>-1)return;
+  else CK.disp=(CK.disp==="0"&&k!==".")?k:CK.disp+k;
+ }else if(k==="C"){CK={disp:"0",acc:null,op:null,fresh:true};}
+ else if(k==="\u232B"){CK.disp=CK.disp.length>1?CK.disp.slice(0,-1):"0";}
+ else if(k==="%"){CK.disp=fn(parseFloat(CK.disp)/100);CK.fresh=true;}
+ else if(k==="="){if(CK.op!==null){CK.disp=fn(cc(CK.acc,parseFloat(CK.disp),CK.op));CK.acc=null;CK.op=null;CK.fresh=true;}}
+ else{
+  if(CK.op!==null&&!CK.fresh){CK.acc=cc(CK.acc,parseFloat(CK.disp),CK.op);CK.disp=fn(CK.acc);}else CK.acc=parseFloat(CK.disp);
+  CK.op=k;CK.fresh=true;
+ }
+ ckUI();
+}
+function calcOpen(){
+ var old=document.getElementById("calc");if(old)old.remove();
+ var keys=["C","\u232B","%","\u00F7","7","8","9","\u00D7","4","5","6","\u2212","1","2","3","+","0",".","=","Use"];
+ var g=keys.map(function(k){return '<button type="button" data-ck="'+k+'" class="'+("\u00F7\u00D7\u2212+=".indexOf(k)>-1&&k.length===1?"op":"")+'">'+(k==="Use"?"Use":k)+'</button>';}).join("");
+ var d=document.createElement("div");d.id="calc";
+ d.innerHTML='<div class="pad"><div class="scr" id="cscr">'+CK.disp+'</div><div class="g">'+g+'</div><div class="f" style="margin-top:10px"><button class="btn ghost" data-ck="close" style="--c:var(--ink)">Close</button></div></div>';
+ document.body.appendChild(d);
+}
+function calcClose(){var c=document.getElementById("calc");if(c)c.remove();}
+
+/* ---- colors ---- */
 function dk2(){var t=S.theme||"auto";return t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);}
-function applyDay(){var k=S.colors&&S.colors.today;var p=PAL[k];document.documentElement.style.setProperty("--td",p?(dk2()?p[2]:p[0]):(dk2()?"#f0a3bb":"#7a1a38"));}
+function applyDay(){var k=S.colors&&S.colors.today,p=PAL[k];document.documentElement.style.setProperty("--td",p?(dk2()?p[2]:p[0]):(dk2()?"#f0a3bb":"#7a1a38"));}
 function sw(attr,id,cur){return '<div class="sw">'+Object.keys(PAL).map(function(c){return '<button type="button" class="swb'+(cur===c?" sel":"")+'" aria-label="'+c+'" data-ta="'+attr+'" data-id="'+id+'" data-c="'+c+'" style="background:'+PAL[c][0]+'"></button>';}).join("")+'</div>';}
 function colorBoxes(){
  document.querySelectorAll("#v .card").forEach(function(c){
   var del=c.querySelector("[data-a=delkid]");if(!del)return;
-  var id=del.dataset.id,k=S.boxcol&&S.boxcol[id],p=PAL[k];if(!p)return;
+  var id=del.dataset.id,p=PAL[S.boxcol&&S.boxcol[id]];if(!p)return;
   var col=dk2()?p[2]:p[0];
   c.style.setProperty("--c",col);c.style.borderLeft="8px solid "+col;
   var big=c.querySelector(".big");if(big)big.style.color=col;
  });
 }
+
+/* ---- drawer wrapper ---- */
 var _d=drawer;
 drawer=function(){
  if(dr==="mymeals"){mealsDrawer();return;}
+ if(dr==="shop"){syncShop();save();}
  _d();applyDay();
  if(dr==="home"){var mb=document.querySelector("#dr button[data-d=menu]");if(mb&&!document.querySelector("#dr button[data-d=mymeals]"))mb.insertAdjacentHTML("afterend",'<button class="btn set" data-d="mymeals">\uD83C\uDF7D My meals</button>');}
+ if(dr==="menu"){
+  var box=document.getElementById("dr"),h2=box.querySelector("h2");
+  if(h2)h2.insertAdjacentHTML("afterend",'<div class="f"><button class="btn" data-ta="wpick">Fill the empty days for me</button></div>');
+  box.querySelectorAll("input[data-m]").forEach(function(inp){
+   var i=inp.dataset.m;
+   inp.insertAdjacentHTML("afterend",'<div class="f"><select data-dsel="'+i+'" aria-label="Choose a meal"><option value="">Choose from my meals</option>'+optGroups()+'</select><button class="btn ghost" data-ta="dpick" data-i="'+i+'" style="flex:0 0 auto">Pick for me</button></div>');
+  });
+ }
  attachMeals();
  if(dr!=="colors")return;
- var box=document.querySelector("#dr > div:last-child");if(!box)return;
- box.querySelectorAll("b").forEach(function(b){if(b.textContent.indexOf("boxes")>-1)b.textContent=b.textContent.replace("boxes","pocket");});
+ var cb=document.querySelector("#dr > div:last-child");if(!cb)return;
+ cb.querySelectorAll("b").forEach(function(b){if(b.textContent.indexOf("boxes")>-1)b.textContent=b.textContent.replace("boxes","pocket");});
  var h='<div class="card"><b>My Day</b>'+sw("dcol","today",(S.colors&&S.colors.today)||"wine")+'</div>';
  S.boxes.forEach(function(x){h+='<div class="card"><b>Pocket: '+esc(x.name)+'</b>'+sw("kcol",x.id,S.boxcol&&S.boxcol[x.id])+'</div>';});
- box.insertAdjacentHTML("beforeend",h);
+ cb.insertAdjacentHTML("beforeend",h);
 };
+
+/* ---- password: any 6+ characters ---- */
 var _p=pinAct;
 pinAct=async function(a){
  if(a==="pinok"&&lk.mode==="set"){
@@ -127,50 +221,36 @@ lockUI=function(){
  document.querySelectorAll("#lock .mute").forEach(function(e){if(e.textContent.indexOf("with letters and numbers")>-1)e.textContent="At least 6 characters. Numbers are fine.";});
  document.querySelectorAll("#lock .bad").forEach(function(e){if(e.textContent.indexOf("stronger")>-1)e.textContent="Please choose a new password.";});
 };
-/* ---- meals memory ---- */
-function low(x){return String(x).trim().toLowerCase();}
-function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function addMeal(n){n=String(n).trim();if(!n)return;S.meals=S.meals||[];if(!S.meals.some(function(x){return low(x)===low(n);}))S.meals.push(n);}
-function usedOn(n){return S.mealUsed&&S.mealUsed[low(n)];}
-function ago(n){var u=usedOn(n);if(!u)return "not cooked yet";var df=Math.round((new Date(iso(new Date())+"T12:00:00")-new Date(u+"T12:00:00"))/864e5);if(df<0)return "planned this week";if(df===0)return "today";if(df===1)return "yesterday";if(df<14)return df+" days ago";return Math.round(df/7)+" weeks ago";}
-function byOldest(){var a=(S.meals||[]).map(function(n,i){return {n:n,i:i,u:usedOn(n)||"0000"};});a.sort(function(x,y){return x.u<y.u?-1:x.u>y.u?1:0;});return a;}
-function markUsed(n,idx){S.mealUsed=S.mealUsed||{};var d=new Date();d.setDate(d.getDate()-(di()-idx));S.mealUsed[low(n)]=iso(d);}
-function attachMeals(){
- var dl=document.getElementById("mealsList");
- if(!dl){dl=document.createElement("datalist");dl.id="mealsList";document.body.appendChild(dl);}
- dl.innerHTML=(S.meals||[]).map(function(n){return '<option value="'+esc(n)+'">';}).join("");
- document.querySelectorAll("input[data-m]").forEach(function(i){i.setAttribute("list","mealsList");});
+
+/* ---- My Day ---- */
+var showPrep=false;
+function prepHTML(dish){
+ var d=findDish(dish);
+ if(!d)return '<div class="mute" style="margin-top:10px">No prep notes for this dish yet. Add it in Settings, My meals.</div>';
+ var steps=(PREP[d.c]||PREP.Other).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");
+ return '<div style="margin-top:12px">'+(d.ing.length?'<div><b>Take out:</b> '+esc(d.ing.join(", "))+'</div>':"")+'<ol style="margin:8px 0 0;padding-left:20px">'+steps+'</ol></div>';
 }
-function mealsDrawer(){
- document.getElementById("ov").classList.add("open");
- var d=document.getElementById("dr");d.classList.add("open");
- var h='<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">\u2039 Settings</button><button class="x" aria-label="Close" data-a="close">\u00D7</button></div><div style="margin-top:10px"><h2>My meals</h2><div class="mute">Your dinners. Add your own or tap \u00D7 to remove any. The ones not cooked for longest are first.</div><div class="f"><input id="mnew" placeholder="Add a dish"><button class="btn" data-ta="madd" style="flex:0 0 auto">Add</button></div>';
- var l=byOldest();
- if(!l.length)h+='<div class="empty">No dishes yet. Add one above.</div>';
- l.forEach(function(x){h+='<div class="cat"><div class="row"><span><b>'+esc(x.n)+'</b><br><span class="mute">'+ago(x.n)+'</span></span><button class="x" aria-label="Delete" data-ta="mdel" data-i="'+x.i+'">\u00D7</button></div></div>';});
- d.innerHTML=h+'</div>';
+function view(){
+ ens();
+ var dn=done(),n=0,i=di(),dish=(S.menu[i]||"").trim(),tm=(S.menu[(i+1)%7]||"").trim();
+ var h='<div class="card" style="--c:var(--td,#7a1a38)"><div class="mute">Dinner today</div>';
+ if(dish){
+  h+='<div class="big" style="font-size:26px;margin-top:4px">'+esc(dish)+'</div>'+(tm?'<div class="mute" style="margin-top:6px">Tomorrow: '+esc(tm)+'</div>':'')+
+   '<div class="f"><button class="btn" data-ta="prep">'+(showPrep?"Hide prep":"Prep")+'</button><a class="btn lnk" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(dish+" recipe")+'">\u25B6 Video</a></div>';
+  if(showPrep)h+=prepHTML(dish);
+ }else h+='<div class="big" style="font-size:22px;margin-top:4px">Nothing planned for today</div>';
+ h+='<div class="f"><button class="btn ghost" data-ta="pick">Pick for me</button><select id="tsel" aria-label="Change dinner"><option value="">Choose from my meals</option>'+optGroups()+'</select></div>'+
+  '<div class="f"><button class="btn ghost" data-ta="shop">\uD83D\uDED2 Shopping list</button></div></div>';
+ h+=timerCard();
+ h+='<h2 style="margin:18px 0 10px">Three things for today</h2>';
+ TASKS.forEach(function(t){
+  if(dn[t.id])n++;
+  h+='<button class="tk'+(dn[t.id]?" done":"")+'" data-ta="task" data-id="'+t.id+'" aria-pressed="'+(dn[t.id]?"true":"false")+'"><span class="bx">\u2713</span><span><b>'+esc(t.t)+'</b><br><span class="mute">'+esc(t.h)+'</span></span></button>';
+ });
+ if(n===TASKS.length)h+='<div class="winm">All three done. The house is in good shape today.</div>';
+ return h+'<div class="mute">A missed day starts fresh tomorrow. No streaks to break.</div>';
 }
-document.addEventListener("change",function(e){
- var el=e.target;
- if(el.dataset&&el.dataset.m!==undefined){var v=el.value.trim();if(v){addMeal(v);markUsed(v,+el.dataset.m);save();attachMeals();}}
-});
-/* ---- timer ---- */
-var TM={len:600,left:600,end:0,run:false,ctx:null};
-function fmt(s){var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
-function tmUI(){var e=document.getElementById("tmr"),b=document.getElementById("tgo");if(e)e.textContent=fmt(TM.left);if(b)b.textContent=TM.run?"Pause":(TM.left===0?"Done":"Start");}
-function beep(){try{var c=TM.ctx;if(!c)return;for(var i=0;i<3;i++){var o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=0.2;o.start(c.currentTime+i*0.4);o.stop(c.currentTime+i*0.4+0.25);}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);}catch(e){}}
-setInterval(function(){if(!TM.run)return;TM.left=Math.max(0,Math.ceil((TM.end-Date.now())/1000));if(TM.left===0){TM.run=false;beep();}tmUI();},400);
-function timerCard(){
- return '<div class="card" style="--c:var(--td,#7a1a38)"><h2>Timer</h2><div class="big" id="tmr">'+fmt(TM.left)+'</div>'+
- '<div class="f"><button class="btn ghost" data-ta="tset" data-m="5">5 min</button><button class="btn ghost" data-ta="tset" data-m="10">10 min</button><button class="btn ghost" data-ta="tset" data-m="15">15 min</button></div>'+
- '<div class="f"><button class="btn" id="tgo" data-ta="tgo">'+(TM.run?"Pause":(TM.left===0?"Done":"Start"))+'</button><button class="btn ghost" data-ta="treset">Reset</button></div></div>';
-}
-function chips(){
- var l=byOldest().slice(0,5);if(!l.length)return "";
- var h='<div class="card" style="--c:var(--td,#7a1a38)"><h2>Not cooked for a while</h2><div class="mute">Tap one to make it tonight\'s dinner.</div>';
- l.forEach(function(x){h+='<button class="tk" data-ta="usem" data-i="'+x.i+'" style="margin:8px 0 0"><span><b>'+esc(x.n)+'</b><br><span class="mute">'+ago(x.n)+'</span></span></button>';});
- return h+'</div>';
-}
+
 var _r=render;
 render=function(){
  var t=tab;
@@ -182,28 +262,30 @@ render=function(){
  applyDay();
  if(t==="boxes")colorBoxes();
  if(t==="boxes")document.querySelectorAll("#v h2").forEach(function(h){if(h.textContent.indexOf("boxes")>-1)h.textContent=h.textContent.replace("boxes","pocket");});
+ if(t==="food"||t==="kids")document.getElementById("v").insertAdjacentHTML("afterbegin",'<div class="f" style="margin:0 0 12px"><button class="btn ghost" data-ta="calc" style="flex:0 0 auto">\uD83E\uDDEE Calculator</button></div>');
  if(t==="today"){document.getElementById("v").innerHTML=view();attachMeals();}
 };
 
 document.addEventListener("click",function(e){
+ var k=e.target.closest("[data-ck]");
+ if(k){var v=k.dataset.ck;
+  if(v==="close")calcClose();
+  else if(v==="Use"){var a=document.getElementById("eamt");if(a){a.value=CK.disp;}calcClose();}
+  else ckey(v);
+  return;}
  var b=e.target.closest("[data-ta]");if(!b)return;
  var a=b.dataset.ta;
  if(a==="task"){var d=done();d[b.dataset.id]=!d[b.dataset.id];save();render();}
- else if(a==="pick"){
-  var ml=byOldest();
-  if(!ml.length){var inp=document.getElementById("tmeal");if(inp)inp.focus();return;}
-  var pk=ml[Math.floor(Math.random()*Math.min(3,ml.length))].n;
-  S.menu[di()]=pk;markUsed(pk,di());save();render();
+ else if(a==="prep"){showPrep=!showPrep;render();}
+ else if(a==="pick"){var pk=pickDish([low(S.menu[di()])]);if(pk){setDay(di(),pk);render();}}
+ else if(a==="dpick"){var ix=+b.dataset.i,pk2=pickDish(S.menu.map(low));if(pk2){setDay(ix,pk2);render();}}
+ else if(a==="wpick"){var ex=S.menu.map(low);for(var j=0;j<7;j++){if(!(S.menu[j]||"").trim()){var p3=pickDish(ex);if(p3){ex.push(low(p3.n));S.menu[j]=p3.n;markUsed(p3.n,j);}}}syncShop();save();render();}
+ else if(a==="madd"){
+  var nm=document.getElementById("mnew"),nv=nm?nm.value.trim():"";
+  if(nv){var ct=document.getElementById("mcat").value,ig=document.getElementById("ming").value.split(",").map(function(x){return x.trim();}).filter(Boolean);addMeal(nv,ct,ig);save();mealsDrawer();}
  }
- else if(a==="addmeal"){
-  var el=document.getElementById("tmeal"),v=el?el.value.trim():"";
-  if(v){addMeal(v);save();render();}
- }
- else if(a==="dcol"){S.colors=S.colors||{};S.colors.today=b.dataset.c;save();drawer();}
- else if(a==="kcol"){S.boxcol=S.boxcol||{};S.boxcol[b.dataset.id]=b.dataset.c;save();drawer();}
- else if(a==="usem"){var nm=(S.meals||[])[+b.dataset.i];if(nm){S.menu[di()]=nm;markUsed(nm,di());save();render();}}
- else if(a==="madd"){var ni=document.getElementById("mnew"),nv=ni?ni.value.trim():"";if(nv){addMeal(nv);save();mealsDrawer();}}
- else if(a==="mdel"){(S.meals||[]).splice(+b.dataset.i,1);save();mealsDrawer();}
+ else if(a==="mdel"){ens();S.book.splice(+b.dataset.i,1);save();mealsDrawer();}
+ else if(a==="calc"){calcOpen();}
  else if(a==="tset"){TM.run=false;TM.len=+b.dataset.m*60;TM.left=TM.len;render();}
  else if(a==="treset"){TM.run=false;TM.left=TM.len;render();}
  else if(a==="tgo"){
@@ -212,11 +294,18 @@ document.addEventListener("click",function(e){
   else{if(TM.left===0)TM.left=TM.len;TM.end=Date.now()+TM.left*1000;TM.run=true;}
   tmUI();
  }
+ else if(a==="dcol"){S.colors=S.colors||{};S.colors.today=b.dataset.c;save();drawer();}
+ else if(a==="kcol"){S.boxcol=S.boxcol||{};S.boxcol[b.dataset.id]=b.dataset.c;save();drawer();}
  else if(a==="shop"){dr="shop";drawer();}
- else if(a==="menu"){dr="menu";drawer();}
 });
 
-window.fwMarkUsed=markUsed;
-seedMeals();
+document.addEventListener("change",function(e){
+ var el=e.target,ds=el.dataset||{};
+ if(ds.dsel!==undefined&&el.value!==""){ens();var d=S.book[+el.value];if(d){setDay(+ds.dsel,d);render();}return;}
+ if(el.id==="tsel"&&el.value!==""){ens();var d2=S.book[+el.value];if(d2){setDay(di(),d2);render();}return;}
+ if(ds.m!==undefined){var v=el.value.trim();if(v){ens();if(!findDish(v))addMeal(v,"Other");markUsed(v,+ds.m);syncShop();save();attachMeals();}}
+});
+
+ens();
 render();
 })();
