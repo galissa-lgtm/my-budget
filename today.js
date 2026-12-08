@@ -13,14 +13,71 @@ function dk(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d
 function di(){return (new Date().getDay()+6)%7;}
 function done(){if(!S.tday||S.tday.d!==dk())S.tday={d:dk(),done:{}};return S.tday.done;}
 
+
+var SEED=["Wali + mchuzi wa kuku wa nyanya","Wali + mchuzi wa samaki wa nazi (light)","Wali + mchuzi wa minced meat (keema, mild)","Wali + mchuzi wa kuku wa kukaanga kisha kuchemsha","Wali plain + mboga","Adas + wali + carrots","Pilau ya nyama (beef pilau)","Pilau ya kuku","Pilau ya mboga (vegetable pilau)","Pilau ya samaki","Pasta ya minced meat (classic red sauce, mild)","Chicken chow mein pasta","Creamy chicken pasta (light milk)","Egg & veggie pasta","Maharage + ugali + shoga","Maharage + ugali + green beans","Chicken tikka wrap (kuku wa kuoka, mild masala, lettuce, yogurt sauce kidogo)","Egg & potato wrap","Tuna & sweetcorn wrap","Minced meat shawarma-style wrap","Supu ya kuku","Supu ya nyama (beef)","Supu ya adas (dal soup)","Supu ya mboga + viazi","Chapati + maharage","Ugali + sukuma wiki + mayai","Githeri (maize and beans)","Wali + maharage ya nazi","Egg fried rice with veggies","Viazi karai + kachumbari"];
+function seedMeals(){if(S.mealsSeeded)return;SEED.forEach(function(n){addMeal(n);});S.mealsSeeded=1;save();}
+function hasW(l,a){return a.some(function(w){return l.indexOf(w)>-1;});}
+function prepFor(n){
+ var l=String(n).toLowerCase(),t="45 min",s=[];
+ var meat=hasW(l,["kuku","chicken","nyama","beef","samaki","fish","minced","keema"])&&l.indexOf("tuna")<0;
+ if(l.indexOf("wrap")>-1||l.indexOf("shawarma")>-1){
+  if(l.indexOf("egg")>-1){t="30 min";s=["Peel, dice and boil the potatoes for 10 to 12 minutes.","Fry a little onion, add the potatoes, then the beaten eggs. Salt and stir until set.","Wash and slice the lettuce.","Warm the wraps in a dry pan, fill, roll and serve."];}
+  else if(l.indexOf("tuna")>-1){t="15 min";s=["Drain the tuna and sweetcorn into a bowl. Add a little yogurt, salt and pepper.","Wash and slice the lettuce.","Warm the wraps in a dry pan.","Fill, roll and serve. No cooking needed."];}
+  else if(l.indexOf("minced")>-1||l.indexOf("shawarma")>-1){t="35 min";s=["Fry the onion, then add the minced meat with mild spices and salt. Cook about 15 minutes.","Mix the yogurt sauce and slice the lettuce.","Warm the wraps in a dry pan.","Fill, roll and serve."];}
+  else{t="40 min";s=["Mix the chicken with yogurt, mild masala and salt. Leave for 10 minutes or more.","Fry or bake the chicken 15 to 20 minutes until cooked through.","Wash the lettuce and mix a little yogurt sauce.","Warm the wraps, fill, roll and serve."];}
+ }else if(l.indexOf("pasta")>-1){
+  t="35 min";
+  var sauce=l.indexOf("minced")>-1?"Fry onion, add the mince, then tomatoes. Simmer 20 minutes for a mild red sauce.":l.indexOf("chow")>-1?"Stir-fry chicken strips with carrots and cabbage, add a little soy sauce.":l.indexOf("creamy")>-1?"Fry onion and garlic, cook the chicken pieces, then add light milk and simmer until creamy.":"Scramble the eggs with onion, then add chopped vegetables and cook until soft.";
+  s=["Boil water with salt for the pasta.",sauce,"Cook the pasta about 10 minutes. Drain, keep a little pasta water.","Mix the pasta into the sauce and serve hot."];
+ }else if(l.indexOf("pilau")>-1){
+  t="1 hr 10 min";s=["Brown a lot of onion in oil.","Add pilau spice, salt and the meat, chicken, fish or vegetables. Cook until nearly tender (meat about 30 minutes, fish or vegetables 10).","Add washed rice and water, about 2 cups of water for each cup of rice.","Cover and cook on low heat for 20 minutes without stirring. Rest 5 minutes, then serve."];
+ }else if(l.indexOf("supu")>-1){
+  t=l.indexOf("nyama")>-1?"1 hr 15 min":l.indexOf("kuku")>-1?"50 min":l.indexOf("adas")>-1?"45 min":"40 min";
+  s=["Put the meat, chicken or lentils in a pot with water, onion, garlic and salt.","Simmer until soft (beef about 1 hour, chicken 35 minutes, lentils 30 minutes).","Add potatoes, carrots or other vegetables for the last 15 to 20 minutes.","Add pepper and fresh coriander if you have it. Serve hot."];
+ }else if(l.indexOf("chapati")>-1){
+  t="1 hr";s=["Mix the chapati dough and rest it 20 minutes.","Put the beans on to simmer with onion and tomato.","Roll and cook the chapati one by one.","Taste the beans for salt and serve."];
+ }else if(l.indexOf("githeri")>-1||l.indexOf("maharage")>-1){
+  t="1 hr 30 min";s=["Beans take longest. Soak them overnight, or use beans you already boiled (then it is about 40 minutes).","Boil the beans until soft, about 1 hour.","Fry onion and tomato, add the beans (and coconut milk if you use it) and simmer 15 minutes."];
+  if(l.indexOf("ugali")>-1)s.push("Make the ugali last: boil water, add flour and stir about 10 minutes.");
+  if(l.indexOf("wali")>-1)s.push("Wash and cook the rice, about 20 minutes.");
+ }else if(l.indexOf("adas")>-1){
+  t="45 min";s=["Wash the lentils and boil with onion until soft, about 25 minutes.","Fry onion and tomato with a little cumin, then add to the lentils.","Wash and cook the rice, about 20 minutes.","Slice and cook the carrots. Serve together."];
+ }else if(l.indexOf("ugali")>-1){
+  t="30 min";s=["Wash and slice the greens (sukuma wiki or cabbage).","Fry onion and tomato, add the greens and cook about 8 minutes. Add eggs if you use them.","Boil water, add maize flour and stir hard for about 10 minutes.","Serve the ugali hot with the greens."];
+ }else if(l.indexOf("fried rice")>-1){
+  t="30 min";s=["Cook the rice ahead and let it cool (cold rice fries best).","Scramble the eggs and set them aside.","Fry onion and chopped vegetables, then add the rice and a little soy sauce.","Mix in the eggs and serve."];
+ }else if(l.indexOf("viazi")>-1){
+  t="40 min";s=["Peel and cut the potatoes. Boil 10 minutes.","Fry until golden with salt and a little turmeric.","Slice tomato and onion for kachumbari, add lemon and salt.","Serve together."];
+ }else if(l.indexOf("plain")>-1){
+  t="25 min";s=["Wash and cook the rice, about 20 minutes.","Wash and chop the mboga (greens).","Fry onion, add the greens and cook 8 to 10 minutes.","Serve together."];
+ }else if(l.indexOf("wali")>-1){
+  t="50 min";s=["Start the stew first: fry onion, add tomatoes, then the meat, chicken or fish. Simmer 25 to 30 minutes (fish and coconut need less).","Wash the rice and cook about 20 minutes.","Taste the stew for salt.","Serve the stew over the rice."];
+ }else{
+  s=["Check you have everything for this dish.","Start the slowest part first (meat, beans or rice).","Prepare the sides while it cooks.","Taste, add salt, and serve."];
+ }
+ if(meat)s.unshift("Take the meat out of the freezer in the morning, or thaw it in cold water now.");
+ return {time:t,steps:s};
+}
+function dinnerCard(){
+ var i=di(),t=String(S.menu[i]||"").trim(),n=(S.meals||[]).length;
+ var h='<div class="card" style="--c:var(--td,#7a1a38)"><h2>Dinner tonight</h2>';
+ if(t){
+  var p=prepFor(t);
+  h+='<div style="font-weight:800;font-size:24px;line-height:1.25;margin:2px 0 12px;color:var(--td,#7a1a38)">Today\u2019s dinner is '+esc(t)+'</div>'+
+   '<details open><summary style="font-weight:700;cursor:pointer;padding:4px 0">Prep guide \u00B7 about '+esc(p.time)+'</summary><ol style="margin:8px 0 0;padding-left:22px">'+
+   p.steps.map(function(x){return '<li style="margin:6px 0">'+esc(x)+'</li>';}).join("")+'</ol></details>'+
+   '<div class="f"><button class="btn ghost" data-ta="shop">Shopping list</button><button class="btn ghost" data-ta="menu">Change menu</button></div>';
+ }else{
+  h+='<div class="mute">No dinner is planned for today yet.</div><div class="f"><button class="btn" data-ta="menu">Plan my menu</button><button class="btn ghost" data-ta="shop">Shopping list</button></div>';
+ }
+ h+='<div class="f"><input id="tmeal" placeholder="Add a meal your family eats"><button class="btn ghost" data-ta="addmeal" style="flex:0 0 auto">Add</button></div><div class="mute" style="margin-top:8px">'+n+' meals in My meals. Remove any in Settings, My meals.</div></div>';
+ return h;
+}
+
 function view(){
- var dn=done(),n=0,meals=S.meals||[],i=di();
- var h='<div class="card" style="--c:var(--td,#7a1a38)"><h2>Dinner tonight</h2>'+
-  '<input data-m="'+i+'" value="'+esc(S.menu[i]||"")+'" placeholder="What is for dinner?" aria-label="Tonight\'s dinner">'+
-  '<div class="f"><button class="btn" data-ta="pick">Pick one for me</button><button class="btn ghost" data-ta="shop">Shopping list</button></div>'+
-  '<div class="f"><input id="tmeal" placeholder="Add a meal your family eats"><button class="btn ghost" data-ta="addmeal" style="flex:0 0 auto">Add</button></div>'+
-  '<div class="mute" style="margin-top:8px">'+(meals.length?meals.length+" meals in your rotation":"Add a few meals, then tap Pick one for me.")+'</div></div>';
- h+=chips()+timerCard();
+ var dn=done(),n=0;
+ var h=dinnerCard();
+ h+=timerCard();
  h+='<h2 style="margin:18px 0 10px">Three things for today</h2>';
  TASKS.forEach(function(t){
   if(dn[t.id])n++;
@@ -87,9 +144,9 @@ function attachMeals(){
 function mealsDrawer(){
  document.getElementById("ov").classList.add("open");
  var d=document.getElementById("dr");d.classList.add("open");
- var h='<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">\u2039 Settings</button><button class="x" aria-label="Close" data-a="close">\u00D7</button></div><div style="margin-top:10px"><h2>My meals</h2><div class="mute">Every dish you write in the menu is saved here. The ones you have not cooked for longest are first.</div><div class="f"><input id="mnew" placeholder="Add a dish"><button class="btn" data-ta="madd" style="flex:0 0 auto">Add</button></div>';
+ var h='<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">\u2039 Settings</button><button class="x" aria-label="Close" data-a="close">\u00D7</button></div><div style="margin-top:10px"><h2>My meals</h2><div class="mute">Your dinners. Add your own or tap \u00D7 to remove any. The ones not cooked for longest are first.</div><div class="f"><input id="mnew" placeholder="Add a dish"><button class="btn" data-ta="madd" style="flex:0 0 auto">Add</button></div>';
  var l=byOldest();
- if(!l.length)h+='<div class="empty">No dishes yet. Write your menu and they will appear here.</div>';
+ if(!l.length)h+='<div class="empty">No dishes yet. Add one above.</div>';
  l.forEach(function(x){h+='<div class="cat"><div class="row"><span><b>'+esc(x.n)+'</b><br><span class="mute">'+ago(x.n)+'</span></span><button class="x" aria-label="Delete" data-ta="mdel" data-i="'+x.i+'">\u00D7</button></div></div>';});
  d.innerHTML=h+'</div>';
 }
@@ -156,7 +213,10 @@ document.addEventListener("click",function(e){
   tmUI();
  }
  else if(a==="shop"){dr="shop";drawer();}
+ else if(a==="menu"){dr="menu";drawer();}
 });
 
+window.fwMarkUsed=markUsed;
+seedMeals();
 render();
 })();
