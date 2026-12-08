@@ -5,26 +5,27 @@ var TASKS=[
  {id:"clutter",t:"Clutter sweep, whole house",h:"10 minutes: put things back where they live"},
  {id:"bedroom",t:"Bedroom and laundry reset",h:"Make the bed, start or fold one load"}
 ];
-var CATS=["Rice & stew","Pilau","Pasta","Beans & lentils","Wraps","Soups","Easy & leftovers","Other"];
+var CATS=["Rice","Pasta","Beans & lentils","Wraps","Soups","Chapati & mandazi","Easy & leftovers","Other"];
 var PREP={
- "Rice & stew":["Wash the rice and leave it in water.","Chop the onions and tomatoes.","Cut and season the meat or fish."],
+ "Rice":["Wash the rice and leave it in water.","Chop the onions and tomatoes.","Cut and season the meat, chicken or fish."],
  "Pilau":["Wash the rice.","Slice the onions.","Season the meat with pilau spice and garlic."],
  "Pasta":["Chop the vegetables.","Put the water on to boil.","Get the sauce ingredients ready."],
  "Beans & lentils":["Rinse the beans or lentils (soak them if needed).","Chop the onions and tomatoes.","Wash and cut the greens."],
  "Wraps":["Wash and dry the lettuce.","Season the filling.","Take out the wraps."],
  "Soups":["Put the pot on early.","Cut the meat and vegetables.","Peel the potatoes."],
+ "Chapati & mandazi":["Measure the flour and sugar.","Get the oil ready.","Make the dough and let it rest."],
  "Easy & leftovers":["Take out the leftovers.","Warm them up.","Add fresh vegetables."],
  "Other":["Take out the ingredients.","Chop what needs chopping."]
 };
 var DEF=[
-["Wali + mchuzi wa kuku wa nyanya","Rice & stew","rice,chicken,onions,tomatoes,garlic,cooking oil"],
-["Wali + mchuzi wa samaki wa nazi (light)","Rice & stew","rice,fish,coconut milk,onions,tomatoes,cooking oil"],
-["Wali + mchuzi wa minced meat (keema mild)","Rice & stew","rice,minced meat,onions,tomatoes,garlic,cooking oil"],
-["Wali + mchuzi wa kuku wa kukaanga kisha kuchemsha","Rice & stew","rice,chicken,onions,tomatoes,garlic,cooking oil"],
-["Pilau ya nyama (beef pilau)","Pilau","rice,meat,pilau spice,onions,garlic,cooking oil"],
-["Pilau ya kuku","Pilau","rice,chicken,pilau spice,onions,garlic,cooking oil"],
-["Pilau ya mboga (vegetable pilau)","Pilau","rice,carrots,pilau spice,onions,garlic,cooking oil"],
-["Pilau ya samaki","Pilau","rice,fish,pilau spice,onions,garlic,cooking oil"],
+["Wali + mchuzi wa kuku wa nyanya","Rice","rice,chicken,onions,tomatoes,garlic,cooking oil"],
+["Wali + mchuzi wa samaki wa nazi (light)","Rice","rice,fish,coconut milk,onions,tomatoes,cooking oil"],
+["Wali + mchuzi wa minced meat (keema mild)","Rice","rice,minced meat,onions,tomatoes,garlic,cooking oil"],
+["Wali + mchuzi wa kuku wa kukaanga kisha kuchemsha","Rice","rice,chicken,onions,tomatoes,garlic,cooking oil"],
+["Pilau ya nyama (beef pilau)","Rice","rice,meat,pilau spice,onions,garlic,cooking oil"],
+["Pilau ya kuku","Rice","rice,chicken,pilau spice,onions,garlic,cooking oil"],
+["Pilau ya mboga (vegetable pilau)","Rice","rice,carrots,pilau spice,onions,garlic,cooking oil"],
+["Pilau ya samaki","Rice","rice,fish,pilau spice,onions,garlic,cooking oil"],
 ["Pasta ya minced meat (classic red sauce, mild)","Pasta","pasta,minced meat,tomatoes,onions,garlic,cooking oil"],
 ["Chicken chow mein pasta","Pasta","pasta,chicken,carrots,onions,garlic,cooking oil"],
 ["Creamy chicken pasta (light milk)","Pasta","pasta,chicken,milk,onions,garlic"],
@@ -43,6 +44,31 @@ var DEF=[
 ["Leftovers / wali plain + mboga","Easy & leftovers","rice,spinach"],
 ["Simple meal / leftovers","Easy & leftovers",""]
 ];
+var SUG=[
+["Wali + beef curry (mchuzi wa nyama)","Rice","rice,meat,onions,tomatoes,garlic,cooking oil"],
+["Wali + chicken curry (mild)","Rice","rice,chicken,onions,tomatoes,garlic,cooking oil"],
+["Wali wa nazi + samaki","Rice","rice,fish,coconut milk,onions,cooking oil"],
+["Biryani ya kuku","Rice","rice,chicken,yogurt,onions,garlic,cooking oil"],
+["Vegetable fried rice with egg","Rice","rice,eggs,carrots,onions,cooking oil"],
+["Wali + mchuzi wa mayai (egg curry)","Rice","rice,eggs,onions,tomatoes,cooking oil"],
+["Pasta ya tuna","Pasta","pasta,tuna,tomatoes,onions,cooking oil"],
+["Spaghetti bolognese","Pasta","pasta,minced meat,tomatoes,onions,garlic"],
+["Macaroni cheese (light)","Pasta","pasta,milk,cheese"],
+["Pasta ya kuku na mboga","Pasta","pasta,chicken,carrots,onions,cooking oil"],
+["Githeri","Beans & lentils","beans,maize,onions,tomatoes,cooking oil"],
+["Ndengu + chapati","Beans & lentils","green grams,wheat flour,onions,tomatoes,cooking oil"],
+["Ugali + sukuma wiki + eggs","Beans & lentils","maize flour,greens,eggs,onions,tomatoes,cooking oil"],
+["Chicken & avocado wrap","Wraps","chicken,avocado,wraps,lettuce,yogurt"],
+["Beef & veggie wrap","Wraps","meat,wraps,lettuce,tomatoes,carrots"],
+["Supu ya maharage","Soups","beans,potatoes,carrots,onions,garlic"],
+["Supu ya nyanya (tomato soup)","Soups","tomatoes,onions,garlic,bread"],
+["Chapati + maharage","Chapati & mandazi","wheat flour,beans,onions,tomatoes,cooking oil"],
+["Chapati + mayai","Chapati & mandazi","wheat flour,eggs,onions,cooking oil"],
+["Mandazi + chai","Chapati & mandazi","wheat flour,sugar,coconut milk,milk,tea leaves,cooking oil"],
+["Pancakes + eggs","Chapati & mandazi","wheat flour,eggs,milk,sugar"],
+["Omelette + salad","Easy & leftovers","eggs,tomatoes,cucumber,onions"],
+["Sandwiches + fruit","Easy & leftovers","bread,eggs,bananas"]
+];
 
 var css=document.createElement("style");
 css.textContent="main{padding-bottom:110px!important}"+
@@ -59,6 +85,7 @@ css.textContent="main{padding-bottom:110px!important}"+
 ".winm{background:var(--wishsoft);color:var(--wish);font-weight:700;text-align:center;border-radius:16px;padding:14px;margin-bottom:10px}"+
 ".lnk{display:block;text-align:center;text-decoration:none}"+
 ".tbl{width:100%;border-collapse:collapse;margin-top:8px}.tbl th{text-align:left;background:var(--track);padding:8px;font-size:14px}.tbl td{padding:8px;border-top:1px solid var(--line);font-size:15px;vertical-align:middle}"+
+".acc{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 4px;margin-top:6px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;text-align:left}"+
 "#calc{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}"+
 "#calc .pad{background:var(--bg);width:min(420px,100%);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}"+
 "#calc .scr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:right;font:700 34px Fraunces,Georgia,serif;overflow:auto;margin-bottom:10px}"+
@@ -75,7 +102,12 @@ function done(){if(!S.tday||S.tday.d!==dk())S.tday={d:dk(),done:{}};return S.tda
 
 /* ---- meal book ---- */
 function ens(){
- if(!S.book){S.book=DEF.map(function(d){return {n:d[0],c:d[1],ing:d[2]?d[2].split(","):[]};});save();}
+ if(!S.book){S.book=DEF.map(function(d){return {n:d[0],c:d[1],ing:d[2]?d[2].split(","):[]};});}
+ if(!S.bookv||S.bookv<2){
+  S.book.forEach(function(x){if(x.c==="Rice & stew"||x.c==="Pilau")x.c="Rice";});
+  SUG.forEach(function(d){if(!S.book.some(function(x){return low(x.n)===low(d[0]);}))S.book.push({n:d[0],c:d[1],ing:d[2]?d[2].split(","):[],s:1});});
+  S.bookv=2;save();
+ }
  if(S.meals&&S.meals.length){S.meals.forEach(function(n){addMeal(n,"Other");});S.meals=[];save();}
 }
 function addMeal(n,c,ing){n=String(n).trim();if(!n)return;if(!S.book)S.book=[];
@@ -91,8 +123,15 @@ function ago(n){var u=usedOn(n);if(!u)return "not cooked yet";var df=Math.round(
 function byOldest(){ens();var a=S.book.map(function(x,i){return {n:x.n,c:x.c,i:i,u:usedOn(x.n)||"0000"};});
  a.sort(function(x,y){return x.u<y.u?-1:x.u>y.u?1:0;});return a;}
 function markUsed(n,idx){S.mealUsed=S.mealUsed||{};var d=new Date();d.setDate(d.getDate()-(di()-idx));S.mealUsed[low(n)]=iso(d);}
-function pickDish(excl){var l=byOldest().filter(function(x){return x.c!=="Easy & leftovers"&&excl.indexOf(low(x.n))<0;});
- if(!l.length)return null;return l[Math.floor(Math.random()*Math.min(4,l.length))];}
+function catOf(j){var d=findDish(S.menu[j]);return d?d.c:null;}
+function pickDish(day,excl){
+ var av=[];[day-1,day+1].forEach(function(j){if(j>=0&&j<7){var c=catOf(j);if(c)av.push(c);}});
+ var cnt={};for(var j=0;j<7;j++){if(j===day)continue;var c2=catOf(j);if(c2)cnt[c2]=(cnt[c2]||0)+1;}
+ var all=byOldest().filter(function(x){return x.c!=="Easy & leftovers"&&excl.indexOf(low(x.n))<0;});
+ var l=all.filter(function(x){return av.indexOf(x.c)<0;});if(!l.length)l=all;
+ l.sort(function(a,b){return ((cnt[a.c]||0)-(cnt[b.c]||0))||(a.u<b.u?-1:a.u>b.u?1:0);});
+ return l.length?l[Math.floor(Math.random()*Math.min(4,l.length))]:null;
+}
 function optGroups(){ens();var h="";CATS.forEach(function(c){var o="";S.book.forEach(function(x,i){if(x.c===c)o+='<option value="'+i+'">'+esc(x.n)+'</option>';});if(o)h+='<optgroup label="'+esc(c)+'">'+o+'</optgroup>';});return h;}
 function setDay(i,d){S.menu[i]=d.n;markUsed(d.n,i);syncShop();save();}
 function syncShop(){
@@ -110,19 +149,25 @@ function attachMeals(){
  dl.innerHTML=S.book.map(function(x){return '<option value="'+esc(x.n)+'">';}).join("");
  document.querySelectorAll("input[data-m]").forEach(function(i){i.setAttribute("list","mealsList");});
 }
-function mealsDrawer(){
- ens();
- document.getElementById("ov").classList.add("open");
- var d=document.getElementById("dr");d.classList.add("open");
- var h='<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">\u2039 Settings</button><button class="x" aria-label="Close" data-a="close">\u00D7</button></div><div style="margin-top:10px"><h2>My meals</h2><div class="mute">Your dishes, by type. Dishes you have not cooked for longest are first in each group.</div>';
- h+='<div class="card" style="margin-top:10px"><b>Add a dish</b><input id="mnew" placeholder="Dish name" style="margin-top:8px"><div class="f"><select id="mcat">'+CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("")+'</select></div><input id="ming" placeholder="What to buy (optional): rice, chicken, onions" style="margin-top:8px"><div class="f"><button class="btn" data-ta="madd">Add dish</button></div></div>';
- h+='<table class="tbl">';
- var all=byOldest();
- CATS.forEach(function(c){var l=all.filter(function(x){return x.c===c;});if(!l.length)return;
-  h+='<tr><th colspan="3">'+esc(c)+' ('+l.length+')</th></tr>';
-  l.forEach(function(x){h+='<tr><td><b>'+esc(x.n)+'</b></td><td class="mute">'+ago(x.n)+'</td><td><button class="x" aria-label="Delete" data-ta="mdel" data-i="'+x.i+'">\u00D7</button></td></tr>';});
- });
- d.innerHTML=h+'</table></div>';
+var OPEN={};
+function mealsPanel(){
+ ens();var all=byOldest();
+ var h='<div class="card" style="margin-top:14px"><button class="acc" data-ta="acc" data-id="__all"><b>Add or remove meals</b><span>'+(OPEN.__all?"\u25BE":"\u25B8")+'</span></button>';
+ if(OPEN.__all){
+  h+='<div class="mute" style="margin:8px 0">Open a group to see its dishes. NEW is one of my ideas. Remove any you do not like.</div>';
+  CATS.forEach(function(c){
+   var l=all.filter(function(x){return x.c===c;});
+   h+='<button class="acc" data-ta="acc" data-id="'+esc(c)+'"><span><b>'+esc(c)+'</b> <span class="mute">('+l.length+')</span></span><span>'+(OPEN[c]?"\u25BE":"\u25B8")+'</span></button>';
+   if(OPEN[c]){
+    h+='<table class="tbl">';
+    l.forEach(function(x){var b=S.book[x.i];h+='<tr><td><b>'+esc(x.n)+'</b>'+(b.s&&!usedOn(x.n)?' <span class="tag" style="--c:var(--wish);--soft:var(--wishsoft)">NEW</span>':'')+'<br><span class="mute">'+ago(x.n)+'</span></td><td style="width:44px;text-align:right"><button class="x" aria-label="Remove" data-ta="mdel" data-i="'+x.i+'">\u00D7</button></td></tr>';});
+    if(!l.length)h+='<tr><td class="mute">No dishes here yet.</td></tr>';
+    h+='</table>';
+   }
+  });
+  h+='<b style="display:block;margin-top:14px">Add a dish</b><input id="mnew" placeholder="Dish name" style="margin-top:8px"><div class="f"><select id="mcat">'+CATS.map(function(c){return '<option>'+esc(c)+'</option>';}).join("")+'</select></div><input id="ming" placeholder="What to buy (optional): rice, chicken, onions" style="margin-top:8px"><div class="f"><button class="btn" data-ta="madd">Add dish</button></div>';
+ }
+ return h+'</div>';
 }
 
 /* ---- timer ---- */
@@ -183,18 +228,20 @@ function colorBoxes(){
 
 /* ---- drawer wrapper ---- */
 var _d=drawer;
-drawer=function(){
- if(dr==="mymeals"){mealsDrawer();return;}
+function drawerInner(){
  if(dr==="shop"){syncShop();save();}
  _d();applyDay();
- if(dr==="home"){var mb=document.querySelector("#dr button[data-d=menu]");if(mb&&!document.querySelector("#dr button[data-d=mymeals]"))mb.insertAdjacentHTML("afterend",'<button class="btn set" data-d="mymeals">\uD83C\uDF7D My meals</button>');}
  if(dr==="menu"){
-  var box=document.getElementById("dr"),h2=box.querySelector("h2");
+  var box=document.getElementById("dr");
+  box.querySelectorAll("input[data-x]").forEach(function(x){var p=x.previousElementSibling;if(p&&p.textContent.indexOf("Extra things")>-1)p.remove();x.remove();});
+  box.querySelectorAll(".mute").forEach(function(e){if(e.textContent.indexOf("extra box")>-1)e.remove();});
+  var h2=box.querySelector("h2");
   if(h2)h2.insertAdjacentHTML("afterend",'<div class="f"><button class="btn" data-ta="wpick">Fill the empty days for me</button></div>');
   box.querySelectorAll("input[data-m]").forEach(function(inp){
    var i=inp.dataset.m;
    inp.insertAdjacentHTML("afterend",'<div class="f"><select data-dsel="'+i+'" aria-label="Choose a meal"><option value="">Choose from my meals</option>'+optGroups()+'</select><button class="btn ghost" data-ta="dpick" data-i="'+i+'" style="flex:0 0 auto">Pick for me</button></div>');
   });
+  box.insertAdjacentHTML("beforeend",mealsPanel());
  }
  attachMeals();
  if(dr!=="colors")return;
@@ -203,6 +250,11 @@ drawer=function(){
  var h='<div class="card"><b>My Day</b>'+sw("dcol","today",(S.colors&&S.colors.today)||"wine")+'</div>';
  S.boxes.forEach(function(x){h+='<div class="card"><b>Pocket: '+esc(x.name)+'</b>'+sw("kcol",x.id,S.boxcol&&S.boxcol[x.id])+'</div>';});
  cb.insertAdjacentHTML("beforeend",h);
+}
+drawer=function(){
+ var d0=document.getElementById("dr"),st=d0?d0.scrollTop:0;
+ drawerInner();
+ d0=document.getElementById("dr");if(d0)d0.scrollTop=st;
 };
 
 /* ---- password: any 6+ characters ---- */
@@ -226,8 +278,9 @@ lockUI=function(){
 var showPrep=false;
 function prepHTML(dish){
  var d=findDish(dish);
- if(!d)return '<div class="mute" style="margin-top:10px">No prep notes for this dish yet. Add it in Settings, My meals.</div>';
- var steps=(PREP[d.c]||PREP.Other).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");
+ if(!d)return '<div class="mute" style="margin-top:10px">No prep notes for this dish yet. Add it under Add or remove meals.</div>';
+ var key=(d.c==="Rice"&&low(d.n).indexOf("pilau")>-1)?"Pilau":d.c;
+ var steps=(PREP[key]||PREP.Other).map(function(s){return '<li>'+esc(s)+'</li>';}).join("");
  return '<div style="margin-top:12px">'+(d.ing.length?'<div><b>Take out:</b> '+esc(d.ing.join(", "))+'</div>':"")+'<ol style="margin:8px 0 0;padding-left:20px">'+steps+'</ol></div>';
 }
 function view(){
@@ -238,9 +291,8 @@ function view(){
   h+='<div class="big" style="font-size:26px;margin-top:4px">'+esc(dish)+'</div>'+(tm?'<div class="mute" style="margin-top:6px">Tomorrow: '+esc(tm)+'</div>':'')+
    '<div class="f"><button class="btn" data-ta="prep">'+(showPrep?"Hide prep":"Prep")+'</button><a class="btn lnk" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(dish+" recipe")+'">\u25B6 Video</a></div>';
   if(showPrep)h+=prepHTML(dish);
- }else h+='<div class="big" style="font-size:22px;margin-top:4px">Nothing planned for today</div>';
- h+='<div class="f"><button class="btn ghost" data-ta="pick">Pick for me</button><select id="tsel" aria-label="Change dinner"><option value="">Choose from my meals</option>'+optGroups()+'</select></div>'+
-  '<div class="f"><button class="btn ghost" data-ta="shop">\uD83D\uDED2 Shopping list</button></div></div>';
+ }else h+='<div class="big" style="font-size:22px;margin-top:4px">Nothing planned for today</div><div class="f"><button class="btn" data-ta="pick">Pick for me</button></div>';
+ h+='<div class="f"><button class="btn ghost" data-ta="shop">\uD83D\uDED2 Shopping list</button><button class="btn ghost" data-ta="menu">Change menu</button></div></div>';
  h+=timerCard();
  h+='<h2 style="margin:18px 0 10px">Three things for today</h2>';
  TASKS.forEach(function(t){
@@ -262,7 +314,7 @@ render=function(){
  applyDay();
  if(t==="boxes")colorBoxes();
  if(t==="boxes")document.querySelectorAll("#v h2").forEach(function(h){if(h.textContent.indexOf("boxes")>-1)h.textContent=h.textContent.replace("boxes","pocket");});
- if(t==="food"||t==="kids")document.getElementById("v").insertAdjacentHTML("afterbegin",'<div class="f" style="margin:0 0 12px"><button class="btn ghost" data-ta="calc" style="flex:0 0 auto">\uD83E\uDDEE Calculator</button></div>');
+ if(t==="food"||t==="kids")document.getElementById("v").insertAdjacentHTML("afterbegin",'<button class="btn" data-ta="calc" style="--c:var(--td,#7a1a38);width:100%;margin:0 0 12px">Calculator &nbsp; + \u2212 \u00D7 \u00F7</button>');
  if(t==="today"){document.getElementById("v").innerHTML=view();attachMeals();}
 };
 
@@ -277,14 +329,14 @@ document.addEventListener("click",function(e){
  var a=b.dataset.ta;
  if(a==="task"){var d=done();d[b.dataset.id]=!d[b.dataset.id];save();render();}
  else if(a==="prep"){showPrep=!showPrep;render();}
- else if(a==="pick"){var pk=pickDish([low(S.menu[di()])]);if(pk){setDay(di(),pk);render();}}
- else if(a==="dpick"){var ix=+b.dataset.i,pk2=pickDish(S.menu.map(low));if(pk2){setDay(ix,pk2);render();}}
- else if(a==="wpick"){var ex=S.menu.map(low);for(var j=0;j<7;j++){if(!(S.menu[j]||"").trim()){var p3=pickDish(ex);if(p3){ex.push(low(p3.n));S.menu[j]=p3.n;markUsed(p3.n,j);}}}syncShop();save();render();}
+ else if(a==="pick"){var pk=pickDish(di(),[low(S.menu[di()])]);if(pk){setDay(di(),pk);render();}}
+ else if(a==="dpick"){var ix=+b.dataset.i,pk2=pickDish(ix,S.menu.map(low));if(pk2){setDay(ix,pk2);render();}}
+ else if(a==="wpick"){var ex=S.menu.map(low);for(var j=0;j<7;j++){if(!(S.menu[j]||"").trim()){var p3=pickDish(j,ex);if(p3){ex.push(low(p3.n));S.menu[j]=p3.n;markUsed(p3.n,j);}}}syncShop();save();render();}
  else if(a==="madd"){
   var nm=document.getElementById("mnew"),nv=nm?nm.value.trim():"";
-  if(nv){var ct=document.getElementById("mcat").value,ig=document.getElementById("ming").value.split(",").map(function(x){return x.trim();}).filter(Boolean);addMeal(nv,ct,ig);save();mealsDrawer();}
+  if(nv){var ct=document.getElementById("mcat").value,ig=document.getElementById("ming").value.split(",").map(function(x){return x.trim();}).filter(Boolean);addMeal(nv,ct,ig);save();drawer();}
  }
- else if(a==="mdel"){ens();S.book.splice(+b.dataset.i,1);save();mealsDrawer();}
+ else if(a==="mdel"){ens();S.book.splice(+b.dataset.i,1);save();drawer();}
  else if(a==="calc"){calcOpen();}
  else if(a==="tset"){TM.run=false;TM.len=+b.dataset.m*60;TM.left=TM.len;render();}
  else if(a==="treset"){TM.run=false;TM.left=TM.len;render();}
@@ -297,12 +349,13 @@ document.addEventListener("click",function(e){
  else if(a==="dcol"){S.colors=S.colors||{};S.colors.today=b.dataset.c;save();drawer();}
  else if(a==="kcol"){S.boxcol=S.boxcol||{};S.boxcol[b.dataset.id]=b.dataset.c;save();drawer();}
  else if(a==="shop"){dr="shop";drawer();}
+ else if(a==="menu"){dr="menu";drawer();}
+ else if(a==="acc"){OPEN[b.dataset.id]=!OPEN[b.dataset.id];drawer();}
 });
 
 document.addEventListener("change",function(e){
  var el=e.target,ds=el.dataset||{};
  if(ds.dsel!==undefined&&el.value!==""){ens();var d=S.book[+el.value];if(d){setDay(+ds.dsel,d);render();}return;}
- if(el.id==="tsel"&&el.value!==""){ens();var d2=S.book[+el.value];if(d2){setDay(di(),d2);render();}return;}
  if(ds.m!==undefined){var v=el.value.trim();if(v){ens();if(!findDish(v))addMeal(v,"Other");markUsed(v,+ds.m);syncShop();save();attachMeals();}}
 });
 
