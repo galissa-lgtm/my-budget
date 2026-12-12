@@ -158,6 +158,7 @@ function guess(n){const has=a=>a.some(w=>n.includes(w));const c=has(["chicken","
 function totHTML(){const t={};let g=0;S.shop.forEach(x=>{const v=parseFloat(x.price)||0;if(v>0){t[x.cat]=(t[x.cat]||0)+v;g+=v}});
  const nm=Object.fromEntries(S.food.cats.map(c=>[c.id,c.name]));
  return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`+(S.rctotal?`<div class="mute" style="margin-top:6px">Receipt total: ${m(S.rctotal)}${Math.abs(g-S.rctotal)<0.015?" ✓ matches":". Your list adds up to "+m(g)+". Check the prices."}</div>`:"")}
+function eachTxt(x){const q=Math.max(1,parseFloat(x.qty)||1),p=parseFloat(x.price)||0;return q>1&&p>0?"Total price for "+q+" · "+m(p/q)+" each":""}
 function updTot(){const el=$("#stot");if(el)el.innerHTML=totHTML()}
 function shopView(){
  auto().forEach(n=>{if(!S.shop.some(x=>x.name.toLowerCase()===n)&&!S.dropped[n])S.shop.push({id:uid(),name:n,price:"",cat:guess(n),done:false})});
@@ -165,7 +166,7 @@ function shopView(){
  const opts=x=>S.food.cats.map(c=>`<option value="${c.id}" ${c.id===x.cat?"selected":""}>${esc(c.name)}</option>`).join("");
  let h=`<h2>Shopping list</h2><div class="mute">Write the price of each thing you buy. The total goes to your Food budget.</div><div class="f"><input id="sitem" placeholder="Add an item"><button class="btn" data-a="addshop" style="flex:0 0 auto">Add</button></div><div class="f"><button class="btn ghost" data-a="rcpick">📷 Add from a receipt photo or screenshot</button></div><input type="file" id="rcf" accept="image/*" style="display:none">${rcMsg?`<div class="mute" id="rcmsg" style="margin:6px 0">${esc(rcMsg)}</div>`:""}`;
  if(!S.shop.length)h+=`<div class="empty">Your list is empty. Write your menu first, or add an item above.</div>`;
- S.shop.forEach(x=>h+=`<div class="cat"><div class="row"><label><input type="checkbox" style="width:auto;margin-right:10px" ${x.done?"checked":""} data-a="tickshop" data-id="${x.id}">${x.done?`<s class="mute">${esc(x.name)}</s>`:`<b>${esc(x.name)}</b>`}</label><button class="x" aria-label="Delete" data-a="delshop" data-id="${x.id}">×</button></div><div class="f"><select data-sc="${x.id}">${opts(x)}</select><input type="number" inputmode="decimal" placeholder="Price" value="${esc(x.price||"")}" data-sp="${x.id}"></div></div>`);
+ S.shop.forEach(x=>h+=`<div class="cat"><div class="row"><label><input type="checkbox" style="width:auto;margin-right:10px" ${x.done?"checked":""} data-a="tickshop" data-id="${x.id}">${x.done?`<s class="mute">${esc(x.name)}</s>`:`<b>${esc(x.name)}</b>`}</label><button class="x" aria-label="Delete" data-a="delshop" data-id="${x.id}">×</button></div><div class="f"><select data-sc="${x.id}">${opts(x)}</select></div><div class="f"><input type="number" inputmode="numeric" min="1" placeholder="How many" value="${esc(x.qty||1)}" data-sq="${x.id}" style="max-width:110px"><input type="number" inputmode="decimal" placeholder="Total price" value="${esc(x.price||"")}" data-sp="${x.id}"></div><div class="mute" id="each_${x.id}">${eachTxt(x)}</div></div>`);
  return h+`<div class="card" style="margin-top:12px;--c:var(--food)"><h2>Total</h2><div id="stot">${totHTML()}</div><div class="f"><button class="btn" data-a="sendshop">Add to Food budget</button></div></div>`}
 
 function wishView(){
@@ -272,7 +273,7 @@ document.addEventListener("click",e=>{
  else if(a==="addshop"){const n=$("#sitem").value.trim();if(!n)return;delete S.dropped[n.toLowerCase()];S.shop.push({id:uid(),name:n,price:"",cat:guess(n.toLowerCase()),done:false});save();drawer();return}
  else if(a==="delshop"){const x=S.shop.find(x=>x.id===id);if(x)S.dropped[x.name.toLowerCase()]=1;S.shop=S.shop.filter(x=>x.id!==id);save();drawer();return}
  else if(a==="sendshop"){const it=S.shop.filter(x=>parseFloat(x.price)>0);if(!it.length)return;
-  it.forEach(x=>{S.exp.push({id:uid(),pot:"food",cat:x.cat,per:S.per,mo:S.month,amt:parseFloat(x.price),note:x.name});S.dropped[x.name.toLowerCase()]=1});
+  it.forEach(x=>{S.exp.push({id:uid(),pot:"food",cat:x.cat,per:S.per,mo:S.month,amt:parseFloat(x.price),note:(parseFloat(x.qty)>1?parseFloat(x.qty)+" × ":"")+x.name});S.dropped[x.name.toLowerCase()]=1});
   S.shop=S.shop.filter(x=>!(parseFloat(x.price)>0));S.rctotal=0;rcMsg="";dr=null;tab="food";editing=false}
  else if(a==="reset"){if(!resetArm){resetArm=true;render();return}S.exp=[];S.per=1;S.shop=[];S.dropped={};resetArm=false}
  save();render()});
@@ -297,7 +298,7 @@ document.addEventListener("change",e=>{
  const p=f.split("|"),v=parseFloat(el.value)||0;
  if(p[1]==="cat")S[p[0]].cats.find(c=>c.id===p[2]).plan=v;else S[p[0]][p[1]]=v;
  save()});
-document.addEventListener("input",e=>{if(e.target.dataset.rp!==undefined&&lk.items){lk.items[+e.target.dataset.rp].price=e.target.value;rcUpd();return}const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x)x.price=e.target.value;save();updTot()});
+document.addEventListener("input",e=>{if(e.target.dataset.rp!==undefined&&lk.items){lk.items[+e.target.dataset.rp].price=e.target.value;rcUpd();return}if(e.target.dataset.sq!==undefined){const x=S.shop.find(x=>x.id===e.target.dataset.sq);if(x){x.qty=e.target.value;save();const t=$("#each_"+x.id);if(t)t.textContent=eachTxt(x)}return}const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x){x.price=e.target.value;const t=$("#each_"+x.id);if(t)t.textContent=eachTxt(x)}save();updTot()});
 applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
 render();
 const num=v=>parseFloat(String(v).replace(",","."))||0;
@@ -316,11 +317,11 @@ function parseReceipt(text){
   const l=nz(raw).replace(/\s+/g," "),m=raw.match(pr),hasTot=/\btotal\b/.test(l)&&!/sous total/.test(l);
   if(m&&hasTot){const v=num(m[1].replace(/\s/g,""));if(v>total)total=v;continue}
   if(SKIPR.test(l)){pend="";continue}
-  const name=raw.replace(pr,"").replace(/^\s*\d+\s*[xX×]\s*/,"").replace(/\s*[xX×]\s*\d+\b/,"").replace(/[€|_~*]+/g," ").replace(/\s+/g," ").trim();
+  const name=raw.replace(pr,"").replace(/^\s*\d+\s*[xX×]\s*/,"").replace(/^\s*\d{1,2}\s+(?=\p{L})/u,"").replace(/\s*[xX×]\s*\d+\b/,"").replace(/[€|_~*]+/g," ").replace(/\s+/g," ").trim();
   const letters=(name.match(/\p{L}/gu)||[]).length;
   if(m){const nm=letters>=3?name:pend;pend="";const v=num(m[1].replace(/\s/g,""));if(!nm||v<=0)continue;
-   const q=raw.match(/^\s*(\d+)\s*[xX×]\s/)||raw.match(/\s[xX×]\s*(\d+)\b/);
-   items.push({name:(q&&+q[1]>1?q[1]+" × ":"")+nm,price:String(v),cat:guessCat(nm),on:true})}
+   const q=raw.match(/^\s*(\d+)\s*[xX×]\s/)||raw.match(/\s[xX×]\s*(\d+)\b/)||raw.match(/^\s*(\d{1,2})\s+(?=\p{L})/u);
+   items.push({name:nm,qty:q&&+q[1]>1?+q[1]:1,price:String(v),cat:guessCat(nm),on:true})}
   else if(letters>=3)pend=name}
  return{items,total}}
 let tessP=null;
@@ -332,7 +333,7 @@ async function readReceipt(file){
  try{await loadTess();const img=await prepImg(file);
   const r=await Tesseract.recognize(img,"fra+eng",{logger:m=>{if(m.status==="recognizing text"){rcMsg="Reading the receipt… "+Math.round(m.progress*100)+"%";const e=$("#rcmsg");if(e)e.textContent=rcMsg}}});
   const o=parseReceipt(r.data.text||"");
-  o.items.forEach(x=>S.shop.push({id:uid(),name:x.name,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
+  o.items.forEach(x=>S.shop.push({id:uid(),name:x.name,qty:x.qty||1,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
   S.rctotal=o.total||0;rcMsg=o.items.length?"Found "+o.items.length+" items. Check the prices below.":"I could not find items. Add them by hand below.";save()}
  catch(e){rcMsg="Could not read the photo. Check your internet and try again."}
  drawer()}
