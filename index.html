@@ -68,7 +68,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <main>
-<div class="row" style="align-items:center;flex-wrap:nowrap;gap:8px;margin:6px 0 26px"><h1 class="brandrow"><img src="icon-192.png" alt="" width="42" height="42"><span class="brand">Family Wallet</span></h1><button class="btn" style="--c:#9b2347;flex:none;white-space:nowrap" data-a="drawer" aria-label="Settings">⚙ Settings</button></div>
+<div class="row" style="align-items:center;flex-wrap:nowrap;gap:8px;margin:6px 0 26px"><h1 class="brandrow"><img src="icon-192.png" alt="" width="42" height="42"><span class="brand">Family Wallet</span></h1><span style="display:flex;gap:8px;flex:none"><button class="btn" style="--c:#9b2347;flex:none" data-d="search" aria-label="Search expenses">🔍</button><button class="btn" style="--c:#9b2347;flex:none;white-space:nowrap" data-a="drawer" aria-label="Settings">⚙ Settings</button></span></div>
 <nav id="nav"></nav>
 <div id="v"></div>
 <div class="ov" id="ov" data-a="close"></div><div class="lock" id="lock" hidden></div>
@@ -233,7 +233,7 @@ function drawer(){
  <button class="btn set" data-d="notes">📝 Notes</button>
  <button class="btn set" data-a="pinbtn">🔒 Password</button>
  <button class="btn set" data-a="pinbackup">💾 Save my data</button>`;return}
- if(dr==="sum"||dr==="colors"||dr==="notes"){$("#dr").innerHTML=`<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">‹ Settings</button><button class="x" aria-label="Close" data-a="close">×</button></div><div style="margin-top:10px">${dr==="sum"?sumView():dr==="colors"?colorsView():notesView()}</div>`;return}
+ if(dr==="search"||dr==="sum"||dr==="colors"||dr==="notes"){$("#dr").innerHTML=`<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">‹ Settings</button><button class="x" aria-label="Close" data-a="close">×</button></div><div style="margin-top:10px">${dr==="search"?searchView():dr==="sum"?sumView():dr==="colors"?colorsView():notesView()}</div>`;return}
  $("#dr").innerHTML=`<div class="row"><button class="btn ghost" data-d="home" style="--c:var(--ink)">‹ Settings</button><button class="x" aria-label="Close" data-a="close">×</button></div><nav style="margin:10px 0"><button data-d="menu" class="${dr==="menu"?"on":""}">Menu</button><button data-d="shop" class="${dr==="shop"?"on":""}">Shopping list</button></nav>`+(dr==="menu"?menuView():shopView())}
 const NEW=(k,t)=>{const id=uid();S[k].cats.push({id,name:t,plan:0});return id};
 document.addEventListener("click",e=>{
@@ -298,11 +298,20 @@ document.addEventListener("change",e=>{
  const p=f.split("|"),v=parseFloat(el.value)||0;
  if(p[1]==="cat")S[p[0]].cats.find(c=>c.id===p[2]).plan=v;else S[p[0]][p[1]]=v;
  save()});
-document.addEventListener("input",e=>{if(e.target.dataset.rp!==undefined&&lk.items){lk.items[+e.target.dataset.rp].price=e.target.value;rcUpd();return}if(e.target.dataset.sq!==undefined){const x=S.shop.find(x=>x.id===e.target.dataset.sq);if(x){x.qty=e.target.value;save();const t=$("#each_"+x.id);if(t)t.textContent=eachTxt(x)}return}const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x){x.price=e.target.value;const t=$("#each_"+x.id);if(t)t.textContent=eachTxt(x)}save();updTot()});
+document.addEventListener("input",e=>{if(e.target.id==="qsearch"){qs=e.target.value;$("#qres").innerHTML=qresHTML();return}if(e.target.dataset.rp!==undefined&&lk.items){lk.items[+e.target.dataset.rp].price=e.target.value;rcUpd();return}if(e.target.dataset.sq!==undefined){const x=S.shop.find(x=>x.id===e.target.dataset.sq);if(x){x.qty=e.target.value;save();const t=$("#each_"+x.id);if(t)t.textContent=eachTxt(x)}return}const id=e.target.dataset.sp;if(id===undefined)return;const x=S.shop.find(x=>x.id===id);if(x){x.price=e.target.value;const t=$("#each_"+x.id);if(t)t.textContent=eachTxt(x)}save();updTot()});
 applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch(e){}
 render();
 const num=v=>parseFloat(String(v).replace(",","."))||0;
 const nz=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+let qs="";
+const POTN={food:"Food & household",kids:"Kids"};
+function qresHTML(){const q=nz(qs).trim();if(!q)return`<div class="mute" style="margin-top:10px">Type a shop or item name, for example Zeeman.</div>`;
+ const w=q.split(/\s+/),cn=e=>{const c=((S[e.pot]||{}).cats||[]).find(c=>c.id===e.cat);return c?c.name:e.cat||""};
+ const r=S.exp.filter(e=>{const t=nz((e.note||"")+" "+cn(e)+" "+(POTN[e.pot]||e.pot));return w.every(x=>t.includes(x))}).sort((a,b)=>String(b.mo).localeCompare(String(a.mo)));
+ if(!r.length)return`<div class="empty">Nothing found for "${esc(qs)}".</div>`;
+ const tot=r.reduce((a,e)=>a+(Number(e.amt)||0),0);
+ return`<div class="row" style="margin:12px 0"><b>${r.length} found · Total</b><b class="big" style="font-size:24px">${m(tot)}</b></div>`+r.slice(0,200).map(e=>`<div class="exp"><span><span class="tag">${esc(POTN[e.pot]||e.pot)}</span> ${esc(e.note||cn(e))}<br><span class="mute">${esc(e.mo||"")} · ${esc(cn(e))}</span></span><span><b>${m(e.amt)}</b></span></div>`).join("")}
+function searchView(){return`<h2>Search expenses</h2><div class="mute">Find what you paid in all budgets: food, household and kids.</div><input id="qsearch" placeholder="Search, for example Zeeman" value="${esc(qs)}" autocomplete="off" style="margin-top:8px"><div id="qres">${qresHTML()}</div>`}
 const KW=[["meat",["poulet","boeuf","viande","jambon","saucisse","steak","porc","agneau","poisson","saumon","thon","crevette","merguez","dinde","veau","lardon","bacon","escalope","cuisse","kuku","nyama","samaki","chicken","fish","beef","cabillaud","hache","kebab","knacki","chorizo","calamar","rosbif","roti"]],
 ["cleaning",["lessive","vaisselle","savon","javel","nettoyant","eponge","sopalin","papier toilette","essuie","adoucissant","desinfectant","detergent","degraissant","sac poubelle","gel douche","shampo","dentifrice","lingette","mouchoir","couche","nettoy"]],
 ["veg",["tomate","oignon","carotte","pomme","banane","orange","citron","salade","laitue","courgette","poivron","legume","fruit","haricot","lentille","pois chiche","avocat","concombre","ail ","epinard"," chou","champignon","mangue","raisin","fraise","poire","ananas","aubergine","patate","persil","coriandre","menthe","gingembre","clementine","kiwi","melon","pasteque","brocoli","poireau","radis"," mais ","petits pois","manioc","igname"]],
