@@ -156,9 +156,12 @@ function menuView(){
   ${l&&!known?`<div class="mute">I don’t know this dish yet. Type what to buy in the extra box.</div>`:""}</div>`});
  return h}
 function guess(n){const has=a=>a.some(w=>n.includes(w));const c=has(["chicken","kuku","fish","samaki","meat","beef","nyama","sausage","goat"])?"meat":has(["cabbage","kale","sukuma","tomato","onion","banana","bean","lentil","fruit","vegetable","potato","carrot","spinach","maharage","dengu","apple","orange","avocado"])?"veg":has(["bread","tea","milk","egg"])?"breakfast":has(["soap","bleach","detergent","clean","omo"])?"cleaning":"groceries";return S.food.cats.some(x=>x.id===c)?c:S.food.cats[0].id}
-function totHTML(){const t={};let g=0;S.shop.forEach(x=>{const v=parseFloat(x.price)||0;if(v>0){t[x.cat]=(t[x.cat]||0)+v;g+=v}});
+function totHTML(){const t={};let g=0;S.shop.forEach(x=>{const v=parseFloat(x.price)||0;if(v!==0){t[x.cat]=(t[x.cat]||0)+v;g+=v}});
  const nm=Object.fromEntries(S.food.cats.map(c=>[c.id,c.name]));
- return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`+(S.rctotal?`<div class="mute" style="margin-top:6px">Receipt total: ${m(S.rctotal)}${Math.abs(g-S.rctotal)<0.015?" ✓ matches":". Your list adds up to "+m(g)+". Check the prices."}</div>`:"")}
+ return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`+(S.rctotal?rcCheck(g):"")}
+function rcCheck(g){const neg=S.shop.reduce((a,x)=>{const v=parseFloat(x.price)||0;return a+(v<0?-v:0)},0),T=S.rctotal;
+ if(neg>0&&Math.abs(g+neg-T)<0.015)return`<div class="mute" style="margin-top:6px">Receipt total: ${m(T)} · voucher/credit −${m(neg)} · you pay ${m(g)} ✓ matches</div>`;
+ return`<div class="mute" style="margin-top:6px">Receipt total: ${m(T)}${Math.abs(g-T)<0.015?" ✓ matches":". Your list adds up to "+m(g)+". Check the prices."}</div>`}
 function eachTxt(x){const q=Math.max(1,parseFloat(x.qty)||1),p=parseFloat(x.price)||0;return q>1&&p>0?"Total price for "+q+" · "+m(p/q)+" each":""}
 function updTot(){const el=$("#stot");if(el)el.innerHTML=totHTML()}
 function shopView(){
@@ -205,8 +208,10 @@ function sumView(){
   if(k==="food")[1,2].forEach(n=>{h+=`<div class="row mute"><span>Weeks ${n===1?"1–2":"3–4"}</span><span>${m(ex.filter(e=>e.per===n).reduce((a,e)=>a+e.amt,0))}</span></div>`});
   h+=`<div class="mute" style="margin-top:10px">Where it went</div>`;
   p.cats.forEach(c=>{const x=ex.filter(e=>e.cat===c.id).reduce((a,e)=>a+e.amt,0);if(x>0||c.plan>0)h+=`<div class="row"><span>${esc(c.name)}</span><span class="${c.plan>0&&x>c.plan?"bad":""}">${m(x)}${c.plan>0?" / "+m(c.plan):""}</span></div>`});
+  const sh={};ex.forEach(e=>{if(e.store)sh[e.store]=(sh[e.store]||0)+e.amt});
+  if(Object.keys(sh).length){h+=`<div class="mute" style="margin-top:10px">Shops</div>`;Object.entries(sh).sort((a,b)=>b[1]-a[1]).forEach(([n,v])=>{h+=`<div class="row"><span>${esc(n)}</span><span>${m(v)}</span></div>`})}
   h+=`</div>`});
- return h+`<div class="card"><div class="row"><b>Total spent in ${monthLabel(sm)}</b><b class="big" style="font-size:26px">${m(tot)}</b></div></div>`}
+ return h}
 const PAL={wine:["#9b2347","#f7dfe6","#e68aa6","#40202b"],green:["#2b7a57","#dcefe6","#5fc196","#1f3a2f"],purple:["#5b4b9a","#e6e1f5","#b3a5ee","#2c2850"],blue:["#2563a8","#dbe8f7","#7fb2ee","#1d3552"],pink:["#b83280","#f9e0ef","#f08cc4","#40203a"],orange:["#c2410c","#fde6d8","#f5a06b","#402415"],teal:["#0f766e","#d5f0ed","#5fd1c7","#163b38"],red:["#b91c1c","#fbe0e0","#ff8f8f","#442020"],gold:["#b87708","#f8ecd2","#e8b04a","#3a2f14"]};
 const SEC=[["food","Food","--food"],["kids","Kids money","--kids"],["boxes","Kids’ boxes","--boxes"],["wish","Wish list","--wish"]];
 const CDEF={food:"wine",kids:"purple",boxes:"purple",wish:"gold"};
@@ -275,9 +280,9 @@ document.addEventListener("click",e=>{
  else if(a==="deln"){S.notes=S.notes.filter(x=>x.id!==id);save();drawer();return}
  else if(a==="addshop"){const n=$("#sitem").value.trim();if(!n)return;delete S.dropped[n.toLowerCase()];S.shop.push({id:uid(),name:n,price:"",cat:guess(n.toLowerCase()),done:false});save();drawer();return}
  else if(a==="delshop"){const x=S.shop.find(x=>x.id===id);if(x)S.dropped[x.name.toLowerCase()]=1;S.shop=S.shop.filter(x=>x.id!==id);save();drawer();return}
- else if(a==="sendshop"){const it=S.shop.filter(x=>parseFloat(x.price)>0);if(!it.length)return;
-  it.forEach(x=>{S.exp.push({id:uid(),pot:"food",cat:x.cat,per:S.per,mo:S.month,amt:parseFloat(x.price),note:(parseFloat(x.qty)>1?parseFloat(x.qty)+" × ":"")+x.name});S.dropped[x.name.toLowerCase()]=1});
-  S.shop=S.shop.filter(x=>!(parseFloat(x.price)>0));S.rctotal=0;rcMsg="";dr=null;tab="food";editing=false}
+ else if(a==="sendshop"){const it=S.shop.filter(x=>Math.abs(parseFloat(x.price)||0)>0);if(!it.length)return;
+  it.forEach(x=>{S.exp.push({id:uid(),pot:"food",cat:x.cat,per:S.per,mo:S.month,amt:parseFloat(x.price),store:x.store||"",note:(parseFloat(x.qty)>1?parseFloat(x.qty)+" × ":"")+x.name});S.dropped[x.name.toLowerCase()]=1});
+  S.shop=S.shop.filter(x=>!(Math.abs(parseFloat(x.price)||0)>0));S.rctotal=0;rcMsg="";dr=null;tab="food";editing=false}
  else if(a==="reset"){if(!resetArm){resetArm=true;render();return}S.exp=[];S.per=1;S.shop=[];S.dropped={};resetArm=false}
  save();render()});
 document.addEventListener("change",e=>{
@@ -318,32 +323,43 @@ let qs="";
 const POTN={food:"Food & household",kids:"Kids"};
 function qresHTML(){const q=nz(qs).trim();if(!q)return`<div class="mute" style="margin-top:10px">Type a shop, an item, or an amount, for example Zeeman or 5.99.</div>`;
  const qn=q.replace(/€|euros?|eur/g,"").trim(),nq=/^\d+([.,]\d{1,2})?$/.test(qn)?parseFloat(qn.replace(",",".")):null,w=q.split(/\s+/),cn=e=>{const c=((S[e.pot]||{}).cats||[]).find(c=>c.id===e.cat);return c?c.name:e.cat||""};
- const r=S.exp.filter(e=>{const t=nz((e.note||"")+" "+cn(e)+" "+(POTN[e.pot]||e.pot));return w.every(x=>t.includes(x))||(nq!==null&&Math.abs((Number(e.amt)||0)-nq)<0.005)}).sort((a,b)=>String(b.mo).localeCompare(String(a.mo)));
+ const r=S.exp.filter(e=>{const t=nz((e.note||"")+" "+(e.store||"")+" "+cn(e)+" "+(POTN[e.pot]||e.pot));return w.every(x=>t.includes(x))||(nq!==null&&Math.abs((Number(e.amt)||0)-nq)<0.005)}).sort((a,b)=>String(b.mo).localeCompare(String(a.mo)));
  if(!r.length)return`<div class="empty">Nothing found for "${esc(qs)}".</div>`;
  const tot=r.reduce((a,e)=>a+(Number(e.amt)||0),0);
- return`<div class="row" style="margin:12px 0"><b>${r.length} found · Total</b><b class="big" style="font-size:24px">${m(tot)}</b></div>`+r.slice(0,200).map(e=>`<div class="exp"><span><span class="tag">${esc(POTN[e.pot]||e.pot)}</span> ${esc(e.note||cn(e))}<br><span class="mute">${esc(e.mo||"")} · ${esc(cn(e))}</span></span><span><b>${m(e.amt)}</b></span></div>`).join("")}
+ return`<div class="row" style="margin:12px 0"><b>${r.length} found · Total</b><b class="big" style="font-size:24px">${m(tot)}</b></div>`+r.slice(0,200).map(e=>`<div class="exp"><span><span class="tag">${esc(POTN[e.pot]||e.pot)}</span> ${esc(e.note||cn(e))}<br><span class="mute">${esc(e.mo||"")} · ${esc(cn(e))}${e.store?" · "+esc(e.store):""}</span></span><span><b>${m(e.amt)}</b></span></div>`).join("")}
 function searchView(){return`<h2>Search expenses</h2><div class="mute">Find what you paid in all budgets: food, household and kids.</div><input id="qsearch" placeholder="Shop, item or amount (5.99)" value="${esc(qs)}" autocomplete="off" style="margin-top:8px"><div id="qres">${qresHTML()}</div>`}
 const KW=[["meat",["poulet","boeuf","viande","jambon","saucisse","steak","porc","agneau","poisson","saumon","thon","crevette","merguez","dinde","veau","lardon","bacon","escalope","cuisse","kuku","nyama","samaki","chicken","fish","beef","cabillaud","hache","kebab","knacki","chorizo","calamar","rosbif","roti"]],
 ["cleaning",["lessive","vaisselle","savon","javel","nettoyant","eponge","sopalin","papier toilette","essuie","adoucissant","desinfectant","detergent","degraissant","sac poubelle","gel douche","shampo","dentifrice","lingette","mouchoir","couche","nettoy"]],
 ["veg",["tomate","oignon","carotte","pomme","banane","orange","citron","salade","laitue","courgette","poivron","legume","fruit","haricot","lentille","pois chiche","avocat","concombre","ail ","epinard"," chou","champignon","mangue","raisin","fraise","poire","ananas","aubergine","patate","persil","coriandre","menthe","gingembre","clementine","kiwi","melon","pasteque","brocoli","poireau","radis"," mais ","petits pois","manioc","igname"]],
 ["breakfast",["lait","cereale","pain","beurre","confiture","oeuf","yaourt","yogourt","cafe"," the ","nutella","miel","biscotte","croissant","brioche","fromage","muesli","flocon","tartiner","skyr","petit dej"]],
 ["collation",["gateau","biscuit","compote","jus ","chips","barre","snack","madeleine","gouter","bonbon","chocolat","gaufre","cracker","popcorn","sirop","pepito","capri","fruits secs"]]];
-function guessCat(n){const t=" "+nz(n)+" ";if(/livraison|frais|service|pourboire|preparation/.test(t))return"other";for(const[c,ws] of KW){if(ws.some(w=>t.includes(w)))return c}return"groceries"}
+function guessCat(n){const t=" "+nz(n)+" ";if(/livraison|frais de|service|pourboire|preparation/.test(t))return"other";for(const[c,ws] of KW){if(ws.some(w=>t.includes(w)))return c}return"groceries"}
 const SKIPR=/\b(total|sous total|tva|carte|especes|rendu|monnaie|bancaire|paiement|montant|remise|reduction|economie|cagnotte|points|ticket|facture|commande|client|merci|siret|tel|www|cb|mastercard|visa|date|heure|nb articles)\b/;
+const STORES=[["deliveroo","Deliveroo"],["uber eats","Uber Eats"],["takeaway","Takeaway"],["colruyt","Colruyt"],["delhaize","Delhaize"],["carrefour","Carrefour"],["albert heijn","Albert Heijn"],["aldi","Aldi"],["lidl","Lidl"],["action","Action"],["zeeman","Zeeman"],["kruidvat","Kruidvat"],["intermarche","Intermarché"],["cora","Cora"],["okay","OKay"],["spar","Spar"],["makro","Makro"],["hema","HEMA"],["ikea","IKEA"],["jumbo","Jumbo"],["mestdagh","Mestdagh"],["bio-planet","Bio-Planet"],["biocoop","Biocoop"]];
+function findStore(text){const f=t=>" "+nz(t).replace(/[^a-z0-9]+/g," ")+" ",all=f(text);
+ if(all.includes(" deliveroo "))return"Deliveroo";
+ if(all.includes(" rider tip ")||all.includes(" paid with credit or voucher "))return"Deliveroo";
+ const head=f(text.split(/\r?\n/).filter(Boolean).slice(0,6).join(" "));
+ for(const[k,n] of STORES){if(head.includes(" "+k+" "))return n}return""}
+const DISC=/\b(voucher|credits?|promo|promotion|coupon|discount|korting|tegoed|gift ?card)\b/,CARDW=/\b(card|carte|visa|mastercard|kaart|bancontact)\b/,SUBR=/(sub ?total|sous.?total|subtotaal)/,PAYR=/\b(paid with|google pay|apple pay|paypal|bancontact|payconiq|ideal|betaald met|paye avec)\b/,FEEW=/\b(fee|tip|delivery|livraison|service|rider|pourboire|free|gratuit)\b/;
 function parseReceipt(text){
- const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let items=[],total=0,pend="";
+ const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let items=[],total=0,pend="",jp=false;
  const pr=/(\d{1,4}\s?[.,]\s?\d{2})\s*(?:€|eur|euros|e)?\s*$/i;
- for(const raw of lines){
-  const l=nz(raw).replace(/\s+/g," "),m=raw.match(pr),hasTot=/\btotal\b/.test(l)&&!/sous total/.test(l);
+ for(const raw of lines){const wasJp=jp;jp=false;
+  const l=nz(raw).replace(/\s+/g," "),m=raw.match(pr),hasTot=/\b(total|totaal|amount paid|total paid|to pay|te betalen|a payer|montant paye)\b/.test(l)&&!SUBR.test(l);
   if(m&&hasTot){const v=num(m[1].replace(/\s/g,""));if(v>total)total=v;continue}
+  if(SUBR.test(l)){pend="";continue}
+  if(m&&DISC.test(l)&&!CARDW.test(l)){const dv=num(m[1].replace(/\s/g,""));if(dv>0)items.push({name:raw.replace(pr,"").replace(/[€|_~*:-]+/g," ").replace(/\s+/g," ").trim()||"Voucher / credit",qty:1,price:String(-dv),cat:"other",on:true});pend="";continue}
+  if(PAYR.test(l)){pend="";continue}
   if(SKIPR.test(l)){pend="";continue}
   const name=raw.replace(pr,"").replace(/^\s*\d+\s*[xX×]\s*/,"").replace(/^\s*\d{1,2}\s+(?=\p{L})/u,"").replace(/\s*[xX×]\s*\d+\b/,"").replace(/[€|_~*]+/g," ").replace(/\s+/g," ").trim();
   const letters=(name.match(/\p{L}/gu)||[]).length;
   if(m){const nm=letters>=3?name:pend;pend="";const v=num(m[1].replace(/\s/g,""));if(!nm||v<=0)continue;
    const q=raw.match(/^\s*(\d+)\s*[xX×]\s/)||raw.match(/\s[xX×]\s*(\d+)\b/)||raw.match(/^\s*(\d{1,2})\s+(?=\p{L})/u);
-   items.push({name:nm,qty:q&&+q[1]>1?+q[1]:1,price:String(v),cat:guessCat(nm),on:true})}
+   items.push({name:nm,qty:q&&+q[1]>1?+q[1]:1,price:String(v),cat:guessCat(nm),on:true});jp=true}
+  else if(wasJp&&!/^\s*\d+\s*[xX×]\s/.test(raw)&&!FEEW.test(l)){const add=raw.replace(/[€|_~*]+/g," ").replace(/\s+/g," ").trim();if(add){const it=items[items.length-1];it.name+=" "+add;it.cat=guessCat(it.name);jp=true}}
   else if(letters>=3)pend=name}
- return{items,total}}
+ return{items,total,store:findStore(text)}}
 let tessP=null;
 function loadTess(){if(window.Tesseract)return Promise.resolve();return tessP||(tessP=new Promise((res,rej)=>{const t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";t.onload=res;t.onerror=()=>{tessP=null;rej(new Error("load"))};document.head.appendChild(t)}))}
 async function prepImg(f){try{const b=await createImageBitmap(f),mx=Math.max(b.width,b.height);if(mx<=2200)return f;const k=2200/mx,c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){return f}}
@@ -353,7 +369,8 @@ async function readReceipt(file){
  try{await loadTess();const img=await prepImg(file);
   const r=await Tesseract.recognize(img,"fra+eng",{logger:m=>{if(m.status==="recognizing text"){rcMsg="Reading the receipt… "+Math.round(m.progress*100)+"%";const e=$("#rcmsg");if(e)e.textContent=rcMsg}}});
   const o=parseReceipt(r.data.text||"");
-  o.items.forEach(x=>S.shop.push({id:uid(),name:x.name,qty:x.qty||1,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
+  let shop=o.store;if(!shop&&o.items.length){const g=prompt("Which shop is this receipt from? (example: Aldi)","");shop=g?g.trim():""}
+  o.items.forEach(x=>S.shop.push({id:uid(),store:shop||"",name:x.name,qty:x.qty||1,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
   S.rctotal=o.total||0;rcMsg=o.items.length?"Found "+o.items.length+" items. Check the prices below.":"I could not find items. Add them by hand below.";save()}
  catch(e){rcMsg="Could not read the photo. Check your internet and try again."}
  drawer()}
