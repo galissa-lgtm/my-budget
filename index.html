@@ -83,7 +83,7 @@ const DEF={
  exp:[],wishes:[],per:1,menu:["","","","","","",""],extra:["","","","","","",""],shop:[],tick:{},dropped:{}};
 const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const DISH=[[["ugali"],["maize flour"]],[["sukuma","kale"],["sukuma wiki","onions","tomatoes","cooking oil"]],[["rice","wali","pilau"],["rice","cooking oil","onions"]],[["pilau"],["meat","pilau spice","garlic"]],[["bean","maharage","githeri"],["beans","onions","tomatoes","cooking oil","coconut milk"]],[["chapati","chapo"],["wheat flour","cooking oil","salt","sugar"]],[["egg"],["eggs","onions","tomatoes","cooking oil"]],[["chicken"],["chicken","onions","tomatoes","garlic","cooking oil"]],[["fish"],["fish","lemon","onions","tomatoes","cooking oil"]],[["potato","chips"],["potatoes","cooking oil","salt"]],[["spaghetti","pasta","macaroni"],["pasta","onions","tomatoes","cooking oil"]],[["pancake"],["flour","eggs","milk","sugar","cooking oil"]],[["porridge","uji"],["flour","milk","sugar"]],[["mandazi"],["flour","sugar","coconut milk","cooking oil"]],[["cabbage"],["cabbage","onions","tomatoes","cooking oil"]],[["lentil","dengu"],["lentils","onions","tomatoes","garlic","cooking oil"]],[["bread","tea"],["bread","tea leaves","milk","sugar"]],[["beef","meat"],["meat","onions","tomatoes","garlic"]],[["banana","matoke"],["bananas","onions","tomatoes"]]];
-let S=load(),recOpen=false,sm=null,dr=null,tab="food",editing=false,resetArm=false;
+let S=load(),recOpen=false,catOpen={},sm=null,dr=null,tab="food",editing=false,resetArm=false;
 function load(){let s=null;try{const r=localStorage.getItem(KEY);if(r)s=JSON.parse(r)}catch(e){}
  if(!s)s=JSON.parse(JSON.stringify(DEF));
  if(s.other){s.other.cats.forEach(c=>{if(!s.kids.cats.some(x=>x.id===c.id))s.kids.cats.push(c)});s.exp.forEach(e=>{if(e.pot==="other")e.pot="kids"});delete s.other}
@@ -112,6 +112,7 @@ function potView(k){
  <div class="big ${left<0?"bad":""}">${m(left)}</div>
  <div class="bar ${left<0?"over":""}"><i style="width:${pct(spent,lim)}%"></i></div>
  <div class="mute">Spent ${m(spent)} of ${m(lim)}</div>
+ ${daysLeft(wk)?`<div style="font-weight:700;margin-top:6px">📅 ${daysLeft(wk)}</div>`:""}
  ${!p.limit?`<div class="mute">Tap Change at the bottom to set your amounts.</div>`:""}
  ${left<0?`<div class="bad">You are over by ${m(-left)}.</div>`:""}</div>`;
  h+=`<div class="card" ${sty(k)}><h2>Add an expense</h2>
@@ -123,13 +124,13 @@ function potView(k){
  p.cats.forEach(c=>{
   const s=ex.filter(e=>e.cat===c.id).reduce((a,e)=>a+e.amt,0),pl=c.plan/d,o=pl>0&&s>pl;
   const st=pl>0?(s>=pl?`<div class="${o?"bad":"ok"}">${o?"Over by "+m(s-pl)+". ":"✔ Full. "}Wait for ${wk?"the next 2 weeks":"next month"}.</div>`:`<div class="mute">${m(pl-s)} left</div>`):(s>0?`<div class="mute">Not planned. Counted in your total.</div>`:"");
-  h+=`<div class="cat"><div class="row"><b>${esc(c.name)}</b><span class="${o?"bad":""}">${pl>0?m(s)+" / "+m(pl):m(s)}</span></div>
-  ${pl>0?`<div class="bar ${o?"over":""}"><i style="width:${pct(s,pl)}%"></i></div>`:""}${st}</div>`});
- h+=`</div><div class="card" ${sty(k)}><button class="x" data-a="recent" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:0;font:inherit;color:inherit;text-align:left"><h2 style="margin:0">What I bought (${ex.length})</h2><span style="font-size:16px">${m(spent)} ${recOpen?"▾":"▸"}</span></button>`;
- if(recOpen&&!ex.length)h+=`<div class="empty">Nothing yet. Add your first expense above.</div>`;
- (recOpen?ex.slice().reverse():[]).forEach(e=>{const c=p.cats.find(c=>c.id===e.cat);
-  h+=`<div class="exp"><span><span class="tag">${esc(c?c.name:"Removed")}</span> ${esc(e.note||"")}</span><span><b>${m(e.amt)}</b><button class="x" aria-label="Delete" data-a="delexp" data-id="${e.id}">×</button></span></div>`});
- h+=`</div><div class="card" ${sty(k)}><div class="row"><h2>Amounts for the month</h2><button class="btn ghost" data-a="edit">${editing?"Done":"Change"}</button></div>`;
+  const cl=ex.filter(e=>e.cat===c.id),op=!!catOpen[k+"|"+c.id];
+  h+=`<div class="cat"><div class="row" data-a="tgcat" data-id="${k}|${c.id}" style="cursor:pointer"><b>${op?"▾":"▸"} ${esc(c.name)}${cl.length?` <span class="mute">(${cl.length})</span>`:""}</b><span class="${o?"bad":""}">${pl>0?m(s)+" / "+m(pl):m(s)}</span></div>
+  ${pl>0?`<div class="bar ${o?"over":""}"><i style="width:${pct(s,pl)}%"></i></div>`:""}${st}${op?expRows(p,cl):""}</div>`});
+ h+=`<div class="row" style="margin-top:14px;padding-top:12px;border-top:2px solid var(--mute)"><b>Total amount used</b><b class="big" style="font-size:24px">${m(spent)}</b></div></div>`;
+ const known=new Set(p.cats.map(c=>c.id)),orph=ex.filter(e=>!known.has(e.cat));
+ if(orph.length)h+=`<div class="card" ${sty(k)}><h2>Other (${orph.length})</h2><div class="mute">No category. Tap ✎ to fix or use the box to move it.</div>${expRows(p,orph)}</div>`;
+ h+=`<div class="card" ${sty(k)}><div class="row"><h2>Amounts for the month</h2><button class="btn ghost" data-a="edit">${editing?"Done":"Change"}</button></div>`;
  if(editing){
   h+=`${wk?`<div class="mute">Each 2-week half gets half of these amounts.</div>`:""}<div class="ed"><label>Money I receive</label><input type="number" inputmode="decimal" value="${p.income||""}" placeholder="0" data-f="${k}|income"></div>
   <div class="ed"><label>Most I will spend</label><input type="number" inputmode="decimal" value="${p.limit||""}" placeholder="0" data-f="${k}|limit"></div><div class="mute" style="margin-top:10px">Plan for each part:</div>`;
@@ -244,6 +245,8 @@ document.addEventListener("click",e=>{
  const a=b.dataset.a,id=b.dataset.id;
  if(a.startsWith("pin")){pinAct(a);return}
  if(a==="recent"){recOpen=!recOpen;render();return}
+ if(a==="tgcat"){catOpen[id]=!catOpen[id];render();return}
+ if(a==="editexp"){const e=S.exp.find(x=>x.id===id);if(e&&!e.ref){const n=prompt("What did you buy?",e.note||"");if(n!==null){const v=prompt("Amount",e.amt),z=parseFloat(String(v).replace(",","."));if(v!==null&&z>0){e.note=n.trim();e.amt=z;save();render()}}}return}
  if(a==="rcpick"){$("#rcf").click();return}
  if(a==="mprev"||a==="mnext"){const[y,mo]=S.month.split("-").map(Number),dd=new Date(y,mo-1+(a==="mnext"?1:-1),1);S.month=dd.getFullYear()+"-"+String(dd.getMonth()+1).padStart(2,"0");save();render();return}
  if(a==="drawer"){dr="home";drawer();return}
@@ -279,6 +282,7 @@ document.addEventListener("click",e=>{
  save();render()});
 document.addEventListener("change",e=>{
  const el=e.target,d=el.dataset;
+ if(d.mv!==undefined){const x=S.exp.find(x=>x.id===d.mv);if(x&&el.value){x.cat=el.value;save();render()}return}
  if(el.id==="rcf"){const f=el.files[0];if(f)readReceipt(f);el.value="";return}
  if(d.rn!==undefined){lk.items[+d.rn].name=el.value;return}
  if(d.rcat!==undefined){lk.items[+d.rcat].cat=el.value;return}
@@ -303,15 +307,22 @@ applyTheme();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("ch
 render();
 const num=v=>parseFloat(String(v).replace(",","."))||0;
 const nz=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function daysLeft(wk){const n=new Date(),y=n.getFullYear(),mo=n.getMonth()+1,cur=y+"-"+String(mo).padStart(2,"0");
+ if(S.month!==cur)return S.month<cur?"This period has ended":"";
+ const dim=new Date(y,mo,0).getDate(),t=n.getDate(),end=wk?(S.per===1?15:dim):dim,start=wk&&S.per===2?16:1;
+ if(t>end)return"This period has ended";if(t<start)return"Starts in "+(start-t)+" day"+(start-t===1?"":"s");
+ const d=end-t;return d===0?"Last day of this period":d+" day"+(d===1?"":"s")+" left"}
+function expRows(p,list){if(!list.length)return`<div class="empty" style="margin-top:8px">Nothing here yet.</div>`;
+ return list.slice().reverse().map(e=>`<div class="exp" style="flex-wrap:wrap"><span style="flex:1;min-width:0">${esc(e.note||"")}<br>${e.ref?"":`<select data-mv="${e.id}" aria-label="Move to another category" style="width:auto;max-width:200px;font-size:14px;margin-top:4px">${p.cats.map(c=>`<option value="${c.id}" ${c.id===e.cat?"selected":""}>${esc(c.name)}</option>`).join("")}${p.cats.some(c=>c.id===e.cat)?"":`<option value="" selected>Choose a category</option>`}</select>`}</span><span><b>${m(e.amt)}</b>${e.ref?"":`<button class="x" aria-label="Edit" data-a="editexp" data-id="${e.id}">✎</button>`}<button class="x" aria-label="Delete" data-a="delexp" data-id="${e.id}">×</button></span></div>`).join("")}
 let qs="";
 const POTN={food:"Food & household",kids:"Kids"};
-function qresHTML(){const q=nz(qs).trim();if(!q)return`<div class="mute" style="margin-top:10px">Type a shop or item name, for example Zeeman.</div>`;
- const w=q.split(/\s+/),cn=e=>{const c=((S[e.pot]||{}).cats||[]).find(c=>c.id===e.cat);return c?c.name:e.cat||""};
- const r=S.exp.filter(e=>{const t=nz((e.note||"")+" "+cn(e)+" "+(POTN[e.pot]||e.pot));return w.every(x=>t.includes(x))}).sort((a,b)=>String(b.mo).localeCompare(String(a.mo)));
+function qresHTML(){const q=nz(qs).trim();if(!q)return`<div class="mute" style="margin-top:10px">Type a shop, an item, or an amount, for example Zeeman or 5.99.</div>`;
+ const qn=q.replace(/€|euros?|eur/g,"").trim(),nq=/^\d+([.,]\d{1,2})?$/.test(qn)?parseFloat(qn.replace(",",".")):null,w=q.split(/\s+/),cn=e=>{const c=((S[e.pot]||{}).cats||[]).find(c=>c.id===e.cat);return c?c.name:e.cat||""};
+ const r=S.exp.filter(e=>{const t=nz((e.note||"")+" "+cn(e)+" "+(POTN[e.pot]||e.pot));return w.every(x=>t.includes(x))||(nq!==null&&Math.abs((Number(e.amt)||0)-nq)<0.005)}).sort((a,b)=>String(b.mo).localeCompare(String(a.mo)));
  if(!r.length)return`<div class="empty">Nothing found for "${esc(qs)}".</div>`;
  const tot=r.reduce((a,e)=>a+(Number(e.amt)||0),0);
  return`<div class="row" style="margin:12px 0"><b>${r.length} found · Total</b><b class="big" style="font-size:24px">${m(tot)}</b></div>`+r.slice(0,200).map(e=>`<div class="exp"><span><span class="tag">${esc(POTN[e.pot]||e.pot)}</span> ${esc(e.note||cn(e))}<br><span class="mute">${esc(e.mo||"")} · ${esc(cn(e))}</span></span><span><b>${m(e.amt)}</b></span></div>`).join("")}
-function searchView(){return`<h2>Search expenses</h2><div class="mute">Find what you paid in all budgets: food, household and kids.</div><input id="qsearch" placeholder="Search, for example Zeeman" value="${esc(qs)}" autocomplete="off" style="margin-top:8px"><div id="qres">${qresHTML()}</div>`}
+function searchView(){return`<h2>Search expenses</h2><div class="mute">Find what you paid in all budgets: food, household and kids.</div><input id="qsearch" placeholder="Shop, item or amount (5.99)" value="${esc(qs)}" autocomplete="off" style="margin-top:8px"><div id="qres">${qresHTML()}</div>`}
 const KW=[["meat",["poulet","boeuf","viande","jambon","saucisse","steak","porc","agneau","poisson","saumon","thon","crevette","merguez","dinde","veau","lardon","bacon","escalope","cuisse","kuku","nyama","samaki","chicken","fish","beef","cabillaud","hache","kebab","knacki","chorizo","calamar","rosbif","roti"]],
 ["cleaning",["lessive","vaisselle","savon","javel","nettoyant","eponge","sopalin","papier toilette","essuie","adoucissant","desinfectant","detergent","degraissant","sac poubelle","gel douche","shampo","dentifrice","lingette","mouchoir","couche","nettoy"]],
 ["veg",["tomate","oignon","carotte","pomme","banane","orange","citron","salade","laitue","courgette","poivron","legume","fruit","haricot","lentille","pois chiche","avocat","concombre","ail ","epinard"," chou","champignon","mangue","raisin","fraise","poire","ananas","aubergine","patate","persil","coriandre","menthe","gingembre","clementine","kiwi","melon","pasteque","brocoli","poireau","radis"," mais ","petits pois","manioc","igname"]],
