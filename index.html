@@ -158,8 +158,9 @@ function menuView(){
 function guess(n){const has=a=>a.some(w=>n.includes(w));const c=has(["chicken","kuku","fish","samaki","meat","beef","nyama","sausage","goat"])?"meat":has(["cabbage","kale","sukuma","tomato","onion","banana","bean","lentil","fruit","vegetable","potato","carrot","spinach","maharage","dengu","apple","orange","avocado"])?"veg":has(["bread","tea","milk","egg"])?"breakfast":has(["soap","bleach","detergent","clean","omo"])?"cleaning":"groceries";return S.food.cats.some(x=>x.id===c)?c:S.food.cats[0].id}
 function totHTML(){const t={};let g=0;S.shop.forEach(x=>{const v=parseFloat(x.price)||0;if(v!==0){t[x.cat]=(t[x.cat]||0)+v;g+=v}});
  const nm=Object.fromEntries(S.food.cats.map(c=>[c.id,c.name]));
- return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`+(S.rctotal?rcCheck(g):"")}
-function rcCheck(g){const neg=S.shop.reduce((a,x)=>{const v=parseFloat(x.price)||0;return a+(v<0?-v:0)},0),T=S.rctotal;
+ return Object.keys(t).map(k=>`<div class="row"><span>${esc(nm[k]||"Other")}</span><b>${m(t[k])}</b></div>`).join("")+`<div class="row" style="margin-top:6px"><b>Total</b><b class="big" style="font-size:26px">${m(g)}</b></div>`+(rcTotal()?rcCheck(g):"")}
+function rcTotal(){const ids=new Set(S.shop.map(x=>x.rid).filter(Boolean));return Object.entries(S.rcs||{}).reduce((a,[k,v])=>a+(ids.has(k)?v:0),0)}
+function rcCheck(g){const neg=S.shop.reduce((a,x)=>{const v=parseFloat(x.price)||0;return a+(v<0?-v:0)},0),T=rcTotal();
  if(neg>0&&Math.abs(g+neg-T)<0.015)return`<div class="mute" style="margin-top:6px">Receipt total: ${m(T)} · voucher/credit −${m(neg)} · you pay ${m(g)} ✓ matches</div>`;
  return`<div class="mute" style="margin-top:6px">Receipt total: ${m(T)}${Math.abs(g-T)<0.015?" ✓ matches":". Your list adds up to "+m(g)+". Check the prices."}</div>`}
 function eachTxt(x){const q=Math.max(1,parseFloat(x.qty)||1),p=parseFloat(x.price)||0;return q>1&&p>0?"Total price for "+q+" · "+m(p/q)+" each":""}
@@ -282,7 +283,7 @@ document.addEventListener("click",e=>{
  else if(a==="delshop"){const x=S.shop.find(x=>x.id===id);if(x)S.dropped[x.name.toLowerCase()]=1;S.shop=S.shop.filter(x=>x.id!==id);save();drawer();return}
  else if(a==="sendshop"){const it=S.shop.filter(x=>Math.abs(parseFloat(x.price)||0)>0);if(!it.length)return;
   it.forEach(x=>{S.exp.push({id:uid(),pot:"food",cat:x.cat,per:S.per,mo:S.month,amt:parseFloat(x.price),store:x.store||"",note:(parseFloat(x.qty)>1?parseFloat(x.qty)+" × ":"")+x.name});S.dropped[x.name.toLowerCase()]=1});
-  S.shop=S.shop.filter(x=>!(Math.abs(parseFloat(x.price)||0)>0));S.rctotal=0;rcMsg="";dr=null;tab="food";editing=false}
+  S.shop=S.shop.filter(x=>!(Math.abs(parseFloat(x.price)||0)>0));S.rctotal=0;S.rcs={};rcMsg="";dr=null;tab="food";editing=false}
  else if(a==="reset"){if(!resetArm){resetArm=true;render();return}S.exp=[];S.per=1;S.shop=[];S.dropped={};resetArm=false}
  save();render()});
 document.addEventListener("change",e=>{
@@ -369,9 +370,9 @@ async function readReceipt(file){
  try{await loadTess();const img=await prepImg(file);
   const r=await Tesseract.recognize(img,"fra+eng",{logger:m=>{if(m.status==="recognizing text"){rcMsg="Reading the receipt… "+Math.round(m.progress*100)+"%";const e=$("#rcmsg");if(e)e.textContent=rcMsg}}});
   const o=parseReceipt(r.data.text||"");
-  let shop=o.store;if(!shop&&o.items.length){const g=prompt("Which shop is this receipt from? (example: Aldi)","");shop=g?g.trim():""}
-  o.items.forEach(x=>S.shop.push({id:uid(),store:shop||"",name:x.name,qty:x.qty||1,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
-  S.rctotal=o.total||0;rcMsg=o.items.length?"Found "+o.items.length+" items. Check the prices below.":"I could not find items. Add them by hand below.";save()}
+  const rid=uid();let shop=o.store;if(!shop&&o.items.length){const g=prompt("Which shop is this receipt from? (example: Aldi)","");shop=g?g.trim():""}
+  o.items.forEach(x=>S.shop.push({id:uid(),rid,store:shop||"",name:x.name,qty:x.qty||1,price:x.price,cat:S.food.cats.some(c=>c.id===x.cat)?x.cat:"other",done:false}));
+  S.rcs=S.rcs||{};S.rcs[rid]=o.total||0;S.rctotal=0;rcMsg=o.items.length?"Found "+o.items.length+" items. Check the prices below.":"I could not find items. Add them by hand below.";save()}
  catch(e){rcMsg="Could not read the photo. Check your internet and try again."}
  drawer()}
 const rcSum=()=>(lk.items||[]).reduce((a,x)=>a+(x.on?num(x.price):0),0);
